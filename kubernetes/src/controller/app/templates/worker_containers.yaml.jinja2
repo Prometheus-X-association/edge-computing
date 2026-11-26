@@ -169,6 +169,7 @@ containers:
     {% endfor %}
     {% endif %}
     {% if spec.worker.demands %}
+    terminationMessagePolicy: FallbackToLogsOnError
     resources:
       requests:
         cpu: {{ ( 1000 * spec.worker.demands.cpu | int ) ~ "m" if spec.worker.demands.cpu else 1 }}

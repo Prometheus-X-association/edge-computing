@@ -782,6 +782,53 @@
                     }
                   }
                 }
+              },
+              "results": {
+                "type": "array",
+                "description": "Worker termination result",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "phase",
+                    "finished",
+                    "code",
+                    "reason"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Name of the worker's container"
+                    },
+                    "phase": {
+                      "type": "string",
+                      "description": "Container status",
+                      "enum": [
+                        "Succeeded",
+                        "Failed"
+                      ]
+                    },
+                    "finished": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Container termination timestamp"
+                    },
+                    "code": {
+                      "type": "integer",
+                      "description": "Container return code",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "Reason of termination"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Termination message"
+                    }
+                  }
+                }
               }
             }
           }

@@ -848,6 +848,42 @@ class PEWStatusCondition(BaseModel):
     """
 
 
+class PEWStatusResultPhase(StrEnum):
+    """
+    Container status
+    """
+
+    SUCCEEDED = "Succeeded"
+    FAILED = "Failed"
+
+
+class PEWStatusResult(BaseModel):
+    name: str
+    """
+    Name of the worker's container
+    """
+    phase: PEWStatusResultPhase
+    """
+    Container status
+    """
+    finished: AwareDatetime
+    """
+    Container termination timestamp
+    """
+    code: Annotated[int, Field(ge=0, le=255)]
+    """
+    Container return code
+    """
+    reason: str
+    """
+    Reason of termination
+    """
+    message: str | None = None
+    """
+    Termination message
+    """
+
+
 class PEWStatus(BaseModel):
     """
     Runtime information
@@ -864,6 +900,10 @@ class PEWStatus(BaseModel):
     conditions: list[PEWStatusCondition] | None = None
     """
     Registered conditions
+    """
+    results: list[PEWStatusResult] | None = None
+    """
+    Worker termination result
     """
 
 

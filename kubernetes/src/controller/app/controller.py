@@ -14,13 +14,14 @@
 # limitations under the License.
 import asyncio
 import functools
+import pprint
 import typing
 
 import kopf
 
-from model.condition import patch_processed, patch_ready, patch_exposed, patch_resulted, patch_succeeded, patch_failed
 from model.notifier import WorkerNotifier, PatchingRequestInterrupt, WorkerHandlingState
 from model.ptxedgeworker import PEW
+from model.status import patch_processed, patch_ready, patch_exposed, patch_results, patch_succeeded, patch_failed
 from resources.loader import ResourceType, load_and_create
 from utils.config import load_k8s_config, load_operator_config, load_templates
 from utils.helper import str2bool
@@ -44,12 +45,12 @@ async def setup(settings: kopf.OperatorSettings,
 
 
 @kopf.on.create(*PEW.SELECTOR, id="operator")
-async def create_ptxedgeworker(body: kopf.Body,
-                               name: str,
-                               memo: kopf.Memo,
-                               patch: kopf.Patch,
-                               logger: kopf.Logger,
-                               **_: typing.Any) -> None:
+async def create_ptxedgeworker_setup(body: kopf.Body,
+                                     name: str,
+                                     memo: kopf.Memo,
+                                     patch: kopf.Patch,
+                                     logger: kopf.Logger,
+                                     **_: typing.Any) -> None:
     logger.debug("=" * 100)
     ####
     if "model" not in memo:
@@ -61,7 +62,7 @@ async def create_ptxedgeworker(body: kopf.Body,
     ####
     if 'handlers' not in memo:
         memo.handlers = {}
-        logger.info("Registering object handlers...")
+        logger.info("Registering resource creating handlers...")
         if memo.model.spec.worker.config and memo.model.spec.worker.config.file:
             memo.handlers[ResourceType.CONFIG] = functools.partial(
                 load_and_create(ResourceType.CONFIG),
@@ -108,10 +109,10 @@ async def create_ptxedgeworker(body: kopf.Body,
 ########################################################################################################################
 
 @kopf.index(*PEW.SELECTOR)
-async def pew_index(name: str,
-                    memo: kopf.Memo,
-                    logger: kopf.Logger,
-                    **_: typing.Any) -> dict[str, typing.Any] | None:
+async def event_register(name: str,
+                         memo: kopf.Memo,
+                         logger: kopf.Logger,
+                         **_: typing.Any) -> dict[str, typing.Any] | None:
     if WorkerHandlingState.INDEXED in memo.get('state', []):
         return None
     memo.state = WorkerHandlingState(memo.get("state", 0)) | WorkerHandlingState.INDEXED
@@ -120,20 +121,22 @@ async def pew_index(name: str,
 
 
 @kopf.daemon(*PEW.SELECTOR, cancellation_timeout=1)
-async def pew_manager(name: str,
-                      memo: kopf.Memo,
-                      pew_index: kopf.Index[str, WorkerNotifier],
-                      stopped: kopf.DaemonStopped,
-                      patch: kopf.Patch,
-                      logger: kopf.Logger,
-                      **_: typing.Any) -> None:
+async def event_manager(name: str,
+                        memo: kopf.Memo,
+                        event_register: kopf.Index[str, WorkerNotifier],
+                        stopped: kopf.DaemonStopped,
+                        patch: kopf.Patch,
+                        logger: kopf.Logger,
+                        **_: typing.Any) -> None:
     if bool(patch):
         logger.debug("[DAEMON] Force-reload to apply remaining patches...")
         raise PatchingRequestInterrupt
     memo.state = WorkerHandlingState(memo.get("state", 0)) | WorkerHandlingState.MANAGED
     logger.debug(f"[DAEMON] {memo.get("state")}")
-    if (notifier := next(iter(pew_index[name]), None)) is None:
+    if (notifier := next(iter(event_register[name]), None)) is None:
         raise kopf.TemporaryError("[DAEMON] State notifier is missing from index!", delay=3)
+    else:
+        notifier: WorkerNotifier
     while not stopped:
         tasks = set(notifier.generate_tasks())
         try:
@@ -166,10 +169,10 @@ async def pew_manager(name: str,
                         logger.info(f"[DAEMON] Updating failed={memo.failed} status...")
                         patch.fns.append(functools.partial(patch_failed, value=memo.failed))
                         notifier.failed.clear()
-                    case WorkerNotifier.EventType.RESULTED:
-                        result = task.result()
-                        logger.info(f"[DAEMON] Updating result={result} status...")
-                        patch.fns.append(functools.partial(patch_resulted, result=result))
+                    case WorkerNotifier.EventType.RESULTS:
+                        results = task.result()
+                        logger.info(f"[DAEMON] Updating result={results} status...")
+                        patch.fns.append(functools.partial(patch_results, results=results))
                     case _:
                         raise kopf.PermanentError("Unknown event type!")
             raise PatchingRequestInterrupt
@@ -183,20 +186,22 @@ async def pew_manager(name: str,
 ########################################################################################################################
 
 @kopf.on.event('apps', 'v1', 'deployments', field="status", value=kopf.PRESENT,
-               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"})
-async def watch_deployments(event: kopf.RawEvent,
-                            memo: kopf.Memo,
-                            pew_index: kopf.Index[str, WorkerNotifier],
-                            logger: kopf.Logger,
-                            **_: typing.Any) -> None:
+               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"},
+               id="watcher/deployments")
+async def deployments_watcher(event: kopf.RawEvent,
+                              memo: kopf.Memo,
+                              event_register: kopf.Index[str, WorkerNotifier],
+                              logger: kopf.Logger,
+                              **_: typing.Any) -> None:
     if event['type'] == 'ADDED':
+        logger.debug(f"[EVENT] Deployment event: {event['type']} detected!")
         return  # Skip initial state
     # noinspection typed-dict
     parent: str | None = next((owner.get('name') for owner in event['object']["metadata"].get('ownerReferences', [])
                                if owner.get('kind') == PEW.kind), None)
     if parent is None:
         raise kopf.PermanentError("[EVENT] Owner reference is missing from Deployment!")
-    elif parent not in pew_index:
+    elif parent not in event_register:
         if event['type'] == 'DELETED':
             logger.debug(f"[EVENT] Deployment's owner[{parent}] has been already deleted!")
             return
@@ -208,8 +213,10 @@ async def watch_deployments(event: kopf.RawEvent,
                       if con['type'] == 'Available'), None)
     ready = int(event['object']['status'].get('readyReplicas', 0))
     logger.info(f"[EVENT] Deployment {event['type']} - {progressing=}, {available=}, {ready=}")
-    if (notifier := next(iter(pew_index[parent]), None)) is None:
+    if (notifier := next(iter(event_register[parent]), None)) is None:
         return  # Skip due to unintended state
+    else:
+        notifier: WorkerNotifier
     if all(map(str2bool, (progressing, available))):
         if (prior := memo.get('ready', 0)) == ready:
             return  # No state change, skip notification
@@ -222,31 +229,35 @@ async def watch_deployments(event: kopf.RawEvent,
 
 
 @kopf.on.event('batch', 'v1', 'jobs', field="status", value=kopf.PRESENT,
-               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"})
-async def watch_jobs(event: kopf.RawEvent,
-                     pew_index: kopf.Index[str, WorkerNotifier],
-                     logger: kopf.Logger,
-                     **_: typing.Any) -> None:
+               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"},
+               id="watcher/jobs")
+async def jobs_watcher(event: kopf.RawEvent,
+                       event_register: kopf.Index[str, WorkerNotifier],
+                       logger: kopf.Logger,
+                       **_: typing.Any) -> None:
     if event['type'] == 'ADDED':
+        logger.debug(f"[EVENT] Jobs event: {event['type']} detected!")
         return  # Skip initial state
     # noinspection typed-dict
     parent: str | None = next((owner.get('name') for owner in event['object']["metadata"].get('ownerReferences', [])
                                if owner.get('kind') == PEW.kind), None)
     if parent is None:
-        raise kopf.PermanentError("[EVENT] Owner reference is missing from Deployment!")
-    elif parent not in pew_index:
+        raise kopf.PermanentError("[EVENT] Owner reference is missing from Job!")
+    elif parent not in event_register:
         if event['type'] == 'DELETED':
-            logger.debug(f"[EVENT] Deployment's owner[{parent}] has been already deleted!")
+            logger.debug(f"[EVENT] Job's owner[{parent}] has been already deleted!")
             return
-        raise kopf.TemporaryError(f"[EVENT] Deployment's owner[{parent}] is missing from index!", delay=3)
+        raise kopf.TemporaryError(f"[EVENT] Jobs's owner[{parent}] is missing from index!", delay=3)
     ###
     active = int(event['object']['status'].get('active', 0))
     ready = int(event['object']['status'].get('ready', 0))
     succeeded = int(event['object']['status'].get('succeeded', 0))
     failed = int(event['object']['status'].get('failed', 0))
     logger.info(f"[EVENT] Job {event['type']} - {active=}, {ready=}, {succeeded=}, {failed=}")
-    if (notifier := next(iter(pew_index[parent]), None)) is None:
+    if (notifier := next(iter(event_register[parent]), None)) is None:
         return  # Skip due to unintended state
+    else:
+        notifier: WorkerNotifier
     if active and ready:
         logger.info("[EVENT] Job is ready! Notify daemon...")
         notifier.readiness.set()
@@ -262,21 +273,71 @@ async def watch_jobs(event: kopf.RawEvent,
             notifier.readiness.set()
 
 
+@kopf.on.event('', 'v1', 'pods', field="status.phase",
+               value=lambda _phase, **_: _phase in ('Succeeded', 'Failed'),
+               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"},
+               id="watcher/pods")
+async def pods_watcher(event: kopf.RawEvent,
+                       memo: kopf.Memo,
+                       event_register: kopf.Index[str, WorkerNotifier],
+                       logger: kopf.Logger,
+                       **_: typing.Any) -> None:
+    phase = event['object']['status']['phase']
+    # noinspection typed-dict
+    parent: str | None = next((owner.get('name') for owner in event['object']["metadata"].get('ownerReferences', [])
+                               if owner.get('kind') in ('Job', 'ReplicaSet')), None)
+    if parent is None:
+        raise kopf.PermanentError("[EVENT] Owner reference is missing from pod!")
+    elif parent not in event_register:
+        if event['type'] == 'DELETED':
+            logger.debug(f"[EVENT] Pod's owner[{parent}] has been already deleted!")
+            return
+        raise kopf.TemporaryError(f"[EVENT] Pod's owner[{parent}] is missing from index!", delay=3)
+    ###
+    logger.info(f"[EVENT] Pod {event['type']} - {phase=!s}")
+    if (notifier := next(iter(event_register[parent]), None)) is None:
+        return  # Skip due to unintended state
+    else:
+        notifier: WorkerNotifier
+    if not memo.get('terminated', False):
+        logger.info(f"[EVENT] Pod is terminated with status: {phase}! Notify daemon...")
+        try:
+            results = [
+                {
+                    'phase': phase,
+                    'name': status.get('name'),
+                    'finished': status.get('state', {}).get('terminated', {}).get('finishedAt'),
+                    'code': status.get('state', {}).get('terminated', {}).get('exitCode'),
+                    'reason': status.get('state', {}).get('terminated', {}).get('reason'),
+                    'message': status.get('state', {}).get('terminated', {}).get('message')
+                }
+                for status in event['object']['status'].get('containerStatuses', [])
+            ]
+            logger.debug(f"[EVENT] Pod results:\n{pprint.pformat(results, indent=2)}")
+            notifier.results.put_nowait(results)
+            memo.terminated = True
+        except asyncio.QueueFull | asyncio.QueueShutDown:
+            logger.error(f"Failed to notify pod results! Skipping...")
+    else:
+        logger.debug(f"[EVENT] Pod result has been already collected!")
+
+
 @kopf.on.event('networking.k8s.io', 'v1', 'ingresses', field="status", value=kopf.PRESENT,
-               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"})
-async def watch_ingresses(event: kopf.RawEvent,
+               labels={"ptxedgeworkers.dataspace.ptx.org/type": "managed"},
+               id="watcher/ingresses")
+async def ingress_watcher(event: kopf.RawEvent,
                           memo: kopf.Memo,
-                          pew_index: kopf.Index[str, WorkerNotifier],
+                          event_register: kopf.Index[str, WorkerNotifier],
                           logger: kopf.Logger,
                           **_: typing.Any) -> None:
     ingress = event['object']['status'].get('loadBalancer', {}).get('ingress', [])
-    logger.info(f"[EVENT] Ingress {event['type']} - {ingress=}")
+    logger.info(f"[EVENT] Ingress event: {event['type']} - {ingress=}")
     # noinspection typed-dict
     parent: str | None = next((owner.get('name') for owner in event['object']["metadata"].get('ownerReferences', [])
                                if owner.get('kind') == PEW.kind), None)
     if parent is None:
         raise kopf.PermanentError("[EVENT] Owner reference is missing from Ingress!")
-    elif parent not in pew_index:
+    elif parent not in event_register:
         if event['type'] == 'DELETED':
             logger.debug(f"[EVENT] Ingress' owner[{parent}] has been already deleted!")
             return
@@ -289,6 +350,7 @@ async def watch_ingresses(event: kopf.RawEvent,
         elif bool(prior) > bool(ips):
             logger.warning("[EVENT] Ingress is unavailable!")
         memo.ingress = ingress
-        if (notifier := next(iter(pew_index[parent]), None)) is not None:
+        if (notifier := next(iter(event_register[parent]), None)) is not None:
             logger.debug("[EVENT] Notify daemon...")
+            notifier: WorkerNotifier
             notifier.exposed.set()

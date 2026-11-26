@@ -7,7 +7,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   version: 1.0.0
-  x-creation-date: '2026-11-25T11:14:38'
+  x-creation-date: '2026-11-26T22:30:55'
 servers:
 - url: /
   description: PTX Edge Computing
@@ -1883,6 +1883,13 @@ components:
             type: array
           - type: 'null'
           title: Conditions
+        results:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/PEWStatusResult'
+            type: array
+          - type: 'null'
+          title: Results
       type: object
       title: PEWStatus
       description: Runtime information
@@ -2010,6 +2017,45 @@ components:
       - Failed
       title: PEWStatusOperatorService
       description: Interface setup status
+    PEWStatusResult:
+      properties:
+        name:
+          type: string
+          title: Name
+        phase:
+          $ref: '#/components/schemas/PEWStatusResultPhase'
+        finished:
+          type: string
+          format: date-time
+          title: Finished
+        code:
+          type: integer
+          maximum: 255.0
+          minimum: 0.0
+          title: Code
+        reason:
+          type: string
+          title: Reason
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+      type: object
+      required:
+      - name
+      - phase
+      - finished
+      - code
+      - reason
+      title: PEWStatusResult
+    PEWStatusResultPhase:
+      type: string
+      enum:
+      - Succeeded
+      - Failed
+      title: PEWStatusResultPhase
+      description: Container status
     PEWStatusWorker:
       properties:
         ready:

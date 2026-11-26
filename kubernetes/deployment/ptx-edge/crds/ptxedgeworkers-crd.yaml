@@ -573,6 +573,41 @@ spec:
                       message:
                         type: string
                         description: "Condition message"
+                results:
+                  type: array
+                  description: "Worker termination result"
+                  items:
+                    type:
+                      object
+                    required:
+                      - name
+                      - phase
+                      - code
+                      - reason
+                    properties:
+                      name:
+                        type: string
+                        description: "Name of the worker's container"
+                      phase:
+                        type: string
+                        description: "Container status"
+                        enum: [ Succeeded, Failed ]
+                      finished:
+                        type: string
+                        format: date-time
+                        description: "Container's termination timestamp"
+                      code:
+                        type: integer
+                        description: "Container's return code"
+                        minimum: 0
+                        maximum: 255
+                      reason:
+                        type: string
+                        description: "Reason of termination"
+                      message:
+                        type: string
+                        description: "Termination message"
+
       subresources:
         status: { }
       selectableFields:
@@ -610,6 +645,21 @@ spec:
           description: "Worker state"
           jsonPath: .status.worker.ready
           priority: 0
+        - name: Exposed
+          type: string
+          description: "Ingress state"
+          jsonPath: .status.worker.exposed
+          priority: 1
+        - name: Succeeded
+          type: string
+          description: "Task state"
+          jsonPath: .status.worker.succeeded
+          priority: 1
+        - name: Failed
+          type: string
+          description: "Task state"
+          jsonPath: .status.worker.failed
+          priority: 1
         - name: Age
           type: date
           jsonPath: .metadata.creationTimestamp

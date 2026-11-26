@@ -32,14 +32,14 @@ class WorkerNotifier:
         EXPOSED = enum.auto()
         SUCCEEDED = enum.auto()
         FAILED = enum.auto()
-        RESULTED = enum.auto()
+        RESULTS = enum.auto()
 
     readiness: asyncio.Event = dataclasses.field(default_factory=asyncio.Event)
     exposed: asyncio.Event = dataclasses.field(default_factory=asyncio.Event)
     succeeded: asyncio.Event = dataclasses.field(default_factory=asyncio.Event)
     failed: asyncio.Event = dataclasses.field(default_factory=asyncio.Event)
     #
-    resulted: asyncio.Queue = dataclasses.field(default_factory=asyncio.Queue)
+    results: asyncio.Queue = dataclasses.field(default_factory=asyncio.Queue)
 
     def get(self, _type: EventType) -> asyncio.Event | asyncio.Queue:
         return getattr(self, _type.value)

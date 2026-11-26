@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 import kopf
 
-from model.ptxedgeworker import PEWStatusCondition, PEWStatusConditionType, PEWStatusConditionStatus
+from model.ptxedgeworker import PEWStatusCondition, PEWStatusConditionType, PEWStatusConditionStatus, PEWStatusResult
 
 
 def patch_condition(body: kopf.RawBody, condition: PEWStatusCondition) -> None:
@@ -26,6 +26,15 @@ def patch_condition(body: kopf.RawBody, condition: PEWStatusCondition) -> None:
         conditions[existing_idx] = condition.model_dump(mode="json")
     else:
         conditions.append(condition.model_dump(mode="json"))
+
+
+def patch_result(body: kopf.RawBody, result: PEWStatusResult) -> None:
+    results = body.setdefault("status", {}).setdefault("results", [])
+    if (existing_idx := next((i for i, r in enumerate(results)
+                              if r['name'] == result.name), None)) is not None:
+        results[existing_idx] = result.model_dump(mode="json")
+    else:
+        results.append(result.model_dump(mode="json"))
 
 
 ########################################################################################################################
@@ -89,7 +98,6 @@ def patch_failed(body: kopf.RawBody, /, *, value: bool = True) -> None:
                     ))
 
 
-def patch_resulted(body: kopf.RawBody, /, *, result: typing.Any) -> None:
-    ...
-    # TODO
-    raise NotImplementedError
+def patch_results(body: kopf.RawBody, /, *, results: list[dict[str, typing.Any]]) -> None:
+    for result in results:
+        patch_result(body, PEWStatusResult(**result))
