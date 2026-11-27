@@ -11,7 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import enum
 import http
 import typing
 
@@ -20,46 +19,23 @@ import yaml
 from asyncer import asyncify
 from kubernetes.aio import client
 
-from model.ptxedgeworker import (PEW, PEWStatusOperatorConfig, PEWStatusOperator, PEWStatusOperatorBuilder,
-                                 PEWStatusOperatorService, PEWStatusOperatorMiddleware, PEWStatusOperatorIngress,
-                                 PEWStatusOperatorDeployment, PEWStatusOperatorJob)
+from model.ptxedgeworker import PEW, PEWStatusOperatorItem, PEWStatusOperatorItemHandler, PEWStatusOperatorItemState
 from utils.helper import sanitize_model, convert_k8s_api_error
-
 
 ########################################################################################################################
 
-class ResourceType(enum.StrEnum):
-    CONFIG = enum.auto()
-    BUILDER = enum.auto()
-    SERVICE = enum.auto()
-    MIDDLEWARE = enum.auto()
-    INGRESS = enum.auto()
-    DEPLOYMENT = enum.auto()
-    JOB = enum.auto()
-
-
 TEMPLATE_FACTORY = {
-    ResourceType.CONFIG: "worker_configmap.yaml.jinja2",
-    ResourceType.BUILDER: "builder_service.yaml.jinja2",
-    ResourceType.SERVICE: "worker_service.yaml.jinja2",
-    ResourceType.MIDDLEWARE: "worker_middleware.yaml.jinja2",
-    ResourceType.INGRESS: "worker_ingress.yaml.jinja2",
-    ResourceType.DEPLOYMENT: "worker_deployment.yaml.jinja2",
-    ResourceType.JOB: "worker_job.yaml.jinja2"
-}
-
-STATUS_FACTORY = {
-    ResourceType.CONFIG: PEWStatusOperatorConfig,
-    ResourceType.BUILDER: PEWStatusOperatorBuilder,
-    ResourceType.SERVICE: PEWStatusOperatorService,
-    ResourceType.MIDDLEWARE: PEWStatusOperatorMiddleware,
-    ResourceType.INGRESS: PEWStatusOperatorIngress,
-    ResourceType.DEPLOYMENT: PEWStatusOperatorDeployment,
-    ResourceType.JOB: PEWStatusOperatorJob
+    PEWStatusOperatorItemHandler.CONFIG: "worker_configmap.yaml.jinja2",
+    PEWStatusOperatorItemHandler.BUILDER: "builder_service.yaml.jinja2",
+    PEWStatusOperatorItemHandler.SERVICE: "worker_service.yaml.jinja2",
+    PEWStatusOperatorItemHandler.MIDDLEWARE: "worker_middleware.yaml.jinja2",
+    PEWStatusOperatorItemHandler.INGRESS: "worker_ingress.yaml.jinja2",
+    PEWStatusOperatorItemHandler.DEPLOYMENT: "worker_deployment.yaml.jinja2",
+    PEWStatusOperatorItemHandler.JOB: "worker_job.yaml.jinja2"
 }
 
 
-async def render_template(_type: ResourceType,
+async def render_template(_type: PEWStatusOperatorItemHandler,
                           pew: PEW, name: str,
                           namespace: str,
                           memo: kopf.Memo) -> dict[str, typing.Any]:
@@ -71,13 +47,18 @@ async def render_template(_type: ResourceType,
 
 def patch_handler_status(memo: kopf.Memo,
                          patch: kopf.Patch,
-                         handler: ResourceType,
+                         handler: PEWStatusOperatorItemHandler,
                          failed: bool = False) -> None:
-    memo.setdefault("operator", PEWStatusOperator())
-    setattr(memo.operator,
-            handler.value,
-            STATUS_FACTORY[handler].FAILED if failed else STATUS_FACTORY[handler].FINISHED)
-    patch.status['operator'] = memo.operator.model_dump(mode="json")
+    memo.setdefault("operator", [])
+    state = PEWStatusOperatorItem(
+        handler=handler,
+        state=PEWStatusOperatorItemState.FAILED if failed else PEWStatusOperatorItemState.FINISHED)
+    if (existing_idx := next((i for i, o in enumerate(memo.operator)
+                              if o.handler == handler), None)) is not None:
+        memo.operator[existing_idx] = state
+    else:
+        memo.operator.append(state)
+    patch.status['operator'] = [s.model_dump(mode="json") for s in memo.operator]
 
 
 ########################################################################################################################
@@ -92,7 +73,7 @@ async def create_worker_configuration(pew: PEW,
                                       **_: typing.Any) -> None:
     logger.debug("-" * 100)
     logger.info("Rendering worker configuration manifest...")
-    body = await render_template(ResourceType.CONFIG,
+    body = await render_template(PEWStatusOperatorItemHandler.CONFIG,
                                  pew=pew,
                                  name=name,
                                  namespace=namespace,
@@ -113,15 +94,15 @@ async def create_worker_configuration(pew: PEW,
             status = http.HTTPStatus(status)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
-                patch_handler_status(memo=memo, patch=patch, handler=ResourceType.CONFIG, failed=True)
+                patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.CONFIG, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
             logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
-        patch_handler_status(memo=memo, patch=patch, handler=ResourceType.CONFIG, failed=True)
+        patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.CONFIG, failed=True)
         raise kopf.TemporaryError(str(ex)) from ex
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.CONFIG)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.CONFIG)
     ###
     logger.debug("-" * 100)
 
@@ -136,7 +117,7 @@ async def create_worker_deployment(pew: PEW,
                                    **_: typing.Any) -> None:
     logger.debug("-" * 100)
     logger.info("Rendering worker deployment manifest...")
-    body = await render_template(ResourceType.DEPLOYMENT,
+    body = await render_template(PEWStatusOperatorItemHandler.DEPLOYMENT,
                                  pew=pew,
                                  name=name,
                                  namespace=namespace,
@@ -156,15 +137,16 @@ async def create_worker_deployment(pew: PEW,
             status = http.HTTPStatus(status)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
-                patch_handler_status(memo=memo, patch=patch, handler=ResourceType.DEPLOYMENT, failed=True)
+                patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.DEPLOYMENT,
+                                     failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
             logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
-        patch_handler_status(memo=memo, patch=patch, handler=ResourceType.DEPLOYMENT, failed=True)
+        patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.DEPLOYMENT, failed=True)
         raise kopf.TemporaryError(str(ex)) from ex
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.DEPLOYMENT)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.DEPLOYMENT)
     ###
     logger.debug("-" * 100)
 
@@ -179,7 +161,7 @@ async def create_worker_job(pew: PEW,
                             **_: typing.Any) -> None:
     logger.debug("-" * 100)
     logger.info("Rendering worker job manifest...")
-    body = await render_template(ResourceType.JOB,
+    body = await render_template(PEWStatusOperatorItemHandler.JOB,
                                  pew=pew,
                                  name=name,
                                  namespace=namespace,
@@ -199,21 +181,21 @@ async def create_worker_job(pew: PEW,
             status = http.HTTPStatus(status)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
-                patch_handler_status(memo=memo, patch=patch, handler=ResourceType.JOB, failed=True)
+                patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.JOB, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
             logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
-        patch_handler_status(memo=memo, patch=patch, handler=ResourceType.JOB, failed=True)
+        patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.JOB, failed=True)
         raise kopf.TemporaryError(str(ex)) from ex
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.JOB)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.JOB)
     ###
     logger.debug("-" * 100)
 
 
 async def _create_service(pew: PEW,
-                          _type: ResourceType,
+                          _type: PEWStatusOperatorItemHandler,
                           *,
                           name: str,
                           namespace: str,
@@ -261,7 +243,7 @@ async def create_builder_service(pew: PEW,
     logger.debug("-" * 100)
     logger.info("Rendering builder webhook manifest...")
     await _create_service(pew,
-                          ResourceType.BUILDER,
+                          PEWStatusOperatorItemHandler.BUILDER,
                           forced_name=False,
                           name=name,
                           namespace=namespace,
@@ -269,7 +251,7 @@ async def create_builder_service(pew: PEW,
                           patch=patch,
                           logger=logger)
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.BUILDER)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.BUILDER)
     logger.debug("-" * 100)
 
 
@@ -284,7 +266,7 @@ async def create_worker_service(pew: PEW,
     logger.debug("-" * 100)
     logger.info("Rendering worker service manifest...")
     await _create_service(pew,
-                          ResourceType.SERVICE,
+                          PEWStatusOperatorItemHandler.SERVICE,
                           forced_name=True,
                           name=name,
                           namespace=namespace,
@@ -292,7 +274,7 @@ async def create_worker_service(pew: PEW,
                           memo=memo,
                           logger=logger)
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.SERVICE)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.SERVICE)
     ###
     logger.debug("-" * 100)
 
@@ -307,7 +289,7 @@ async def create_middleware(pew: PEW,
                             **_: typing.Any) -> None:
     logger.debug("-" * 100)
     logger.info("Rendering middleware manifest...")
-    body = await render_template(ResourceType.MIDDLEWARE,
+    body = await render_template(PEWStatusOperatorItemHandler.MIDDLEWARE,
                                  pew=pew,
                                  name=name,
                                  namespace=namespace,
@@ -330,15 +312,16 @@ async def create_middleware(pew: PEW,
             status = http.HTTPStatus(status)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
-                patch_handler_status(memo=memo, patch=patch, handler=ResourceType.MIDDLEWARE, failed=True)
+                patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.MIDDLEWARE,
+                                     failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
             logger.info(f"Created resource: {obj.get('kind')}/{obj.get('metadata', {}).get('name')}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
-        patch_handler_status(memo=memo, patch=patch, handler=ResourceType.MIDDLEWARE, failed=True)
+        patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.MIDDLEWARE, failed=True)
         raise kopf.TemporaryError(str(ex)) from ex
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.MIDDLEWARE)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.MIDDLEWARE)
     ###
     logger.debug("-" * 100)
 
@@ -353,7 +336,7 @@ async def create_ingress(pew: PEW,
                          **_: typing.Any) -> None:
     logger.debug("-" * 100)
     logger.info("Rendering ingress manifest...")
-    body = await render_template(ResourceType.INGRESS,
+    body = await render_template(PEWStatusOperatorItemHandler.INGRESS,
                                  pew=pew,
                                  name=name,
                                  namespace=namespace,
@@ -373,15 +356,15 @@ async def create_ingress(pew: PEW,
             status = http.HTTPStatus(status)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
-                patch_handler_status(memo=memo, patch=patch, handler=ResourceType.INGRESS, failed=True)
+                patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.INGRESS, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
             logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
-        patch_handler_status(memo=memo, patch=patch, handler=ResourceType.INGRESS, failed=True)
+        patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.INGRESS, failed=True)
         raise kopf.TemporaryError(ex.reason) from ex
     ###
-    patch_handler_status(memo=memo, patch=patch, handler=ResourceType.INGRESS)
+    patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.INGRESS)
     ###
     logger.debug("-" * 100)
 
@@ -389,15 +372,15 @@ async def create_ingress(pew: PEW,
 ########################################################################################################################
 
 RESOURCE_FACTORY = {
-    ResourceType.CONFIG: create_worker_configuration,
-    ResourceType.BUILDER: create_builder_service,
-    ResourceType.SERVICE: create_worker_service,
-    ResourceType.MIDDLEWARE: create_middleware,
-    ResourceType.INGRESS: create_ingress,
-    ResourceType.DEPLOYMENT: create_worker_deployment,
-    ResourceType.JOB: create_worker_job,
+    PEWStatusOperatorItemHandler.CONFIG: create_worker_configuration,
+    PEWStatusOperatorItemHandler.BUILDER: create_builder_service,
+    PEWStatusOperatorItemHandler.SERVICE: create_worker_service,
+    PEWStatusOperatorItemHandler.MIDDLEWARE: create_middleware,
+    PEWStatusOperatorItemHandler.INGRESS: create_ingress,
+    PEWStatusOperatorItemHandler.DEPLOYMENT: create_worker_deployment,
+    PEWStatusOperatorItemHandler.JOB: create_worker_job,
 }
 
 
-def load_and_create(_type: ResourceType) -> typing.Callable:
+def load_and_create(_type: PEWStatusOperatorItemHandler) -> typing.Callable:
     return RESOURCE_FACTORY[_type]

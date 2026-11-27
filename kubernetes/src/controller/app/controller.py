@@ -20,9 +20,9 @@ import typing
 import kopf
 
 from model.notifier import WorkerNotifier, PatchingRequestInterrupt, WorkerHandlingState
-from model.ptxedgeworker import PEW
+from model.ptxedgeworker import PEW, PEWStatusOperatorItemHandler
 from model.status import patch_processed, patch_ready, patch_exposed, patch_results, patch_succeeded, patch_failed
-from resources.loader import ResourceType, load_and_create
+from resources.loader import load_and_create
 from utils.config import load_k8s_config, load_operator_config, load_templates
 from utils.helper import str2bool
 
@@ -64,32 +64,32 @@ async def create_ptxedgeworker_setup(body: kopf.Body,
         memo.handlers = {}
         logger.info("Registering resource creating handlers...")
         if memo.model.spec.worker.config and memo.model.spec.worker.config.file:
-            memo.handlers[ResourceType.CONFIG] = functools.partial(
-                load_and_create(ResourceType.CONFIG),
+            memo.handlers[PEWStatusOperatorItemHandler.CONFIG] = functools.partial(
+                load_and_create(PEWStatusOperatorItemHandler.CONFIG),
                 pew=memo.model)
         if 'PTX' in (memo.model.spec.data.src.method, memo.model.spec.worker.src.method):
-            memo.handlers[ResourceType.BUILDER] = functools.partial(
-                load_and_create(ResourceType.BUILDER),
+            memo.handlers[PEWStatusOperatorItemHandler.BUILDER] = functools.partial(
+                load_and_create(PEWStatusOperatorItemHandler.BUILDER),
                 pew=memo.model)
         if memo.model.spec.service and memo.model.spec.service.interfaces:
-            memo.handlers[ResourceType.SERVICE] = functools.partial(
-                load_and_create(ResourceType.SERVICE),
+            memo.handlers[PEWStatusOperatorItemHandler.SERVICE] = functools.partial(
+                load_and_create(PEWStatusOperatorItemHandler.SERVICE),
                 pew=memo.model)
             if public_port := next(filter(lambda i: i.public, memo.model.spec.service.interfaces), None):
                 if public_port.stripped:
-                    memo.handlers[ResourceType.MIDDLEWARE] = functools.partial(
-                        load_and_create(ResourceType.MIDDLEWARE),
+                    memo.handlers[PEWStatusOperatorItemHandler.MIDDLEWARE] = functools.partial(
+                        load_and_create(PEWStatusOperatorItemHandler.MIDDLEWARE),
                         pew=memo.model)
-                memo.handlers[ResourceType.INGRESS] = functools.partial(
-                    load_and_create(ResourceType.INGRESS),
+                memo.handlers[PEWStatusOperatorItemHandler.INGRESS] = functools.partial(
+                    load_and_create(PEWStatusOperatorItemHandler.INGRESS),
                     pew=memo.model)
         if memo.model.spec.service and memo.model.spec.service.enabled:
-            memo.handlers[ResourceType.DEPLOYMENT] = functools.partial(
-                load_and_create(ResourceType.DEPLOYMENT),
+            memo.handlers[PEWStatusOperatorItemHandler.DEPLOYMENT] = functools.partial(
+                load_and_create(PEWStatusOperatorItemHandler.DEPLOYMENT),
                 pew=memo.model)
         else:
-            memo.handlers[ResourceType.JOB] = functools.partial(
-                load_and_create(ResourceType.JOB),
+            memo.handlers[PEWStatusOperatorItemHandler.JOB] = functools.partial(
+                load_and_create(PEWStatusOperatorItemHandler.JOB),
                 pew=memo.model)
         logger.debug(f"Registered sub-handlers: {[k for k in memo.handlers.keys()]}")
     else:

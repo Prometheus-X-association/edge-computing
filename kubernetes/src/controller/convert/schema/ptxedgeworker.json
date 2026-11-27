@@ -673,64 +673,41 @@
                 }
               },
               "operator": {
-                "type": "object",
-                "description": "State of operator subprocesses",
-                "properties": {
-                  "config": {
-                    "type": "string",
-                    "description": "Configuration setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "builder": {
-                    "type": "string",
-                    "description": "Builder setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "service": {
-                    "type": "string",
-                    "description": "Interface setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "middleware": {
-                    "type": "string",
-                    "description": "Interface configuration setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "ingress": {
-                    "type": "string",
-                    "description": "Exposure setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "deployment": {
-                    "type": "string",
-                    "description": "Service worker setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
-                  },
-                  "job": {
-                    "type": "string",
-                    "description": "Task worker setup status",
-                    "enum": [
-                      "Finished",
-                      "Failed"
-                    ]
+                "type": "array",
+                "description": "Operator subprocess states",
+                "items": {
+                  "type": "object",
+                  "description": "Operator states",
+                  "required": [
+                    "handler",
+                    "state"
+                  ],
+                  "x-kubernetes-list-type": "map",
+                  "x-kubernetes-list-map-keys": [
+                    "handler"
+                  ],
+                  "properties": {
+                    "handler": {
+                      "type": "string",
+                      "description": "Operator handler type",
+                      "enum": [
+                        "config",
+                        "builder",
+                        "service",
+                        "middleware",
+                        "ingress",
+                        "deployment",
+                        "job"
+                      ]
+                    },
+                    "state": {
+                      "type": "string",
+                      "description": "Operator handler result",
+                      "enum": [
+                        "Finished",
+                        "Failed"
+                      ]
+                    }
                   }
                 }
               },
@@ -791,7 +768,6 @@
                   "required": [
                     "name",
                     "phase",
-                    "finished",
                     "code",
                     "reason"
                   ],
@@ -811,11 +787,11 @@
                     "finished": {
                       "type": "string",
                       "format": "date-time",
-                      "description": "Container termination timestamp"
+                      "description": "Container's termination timestamp"
                     },
                     "code": {
                       "type": "integer",
-                      "description": "Container return code",
+                      "description": "Container's return code",
                       "minimum": 0,
                       "maximum": 255
                     },

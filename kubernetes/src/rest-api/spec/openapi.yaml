@@ -7,7 +7,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   version: 1.0.0
-  x-creation-date: '2026-11-26T22:30:55'
+  x-creation-date: '2026-11-27T15:22:18'
 servers:
 - url: /
   description: PTX Edge Computing
@@ -1874,8 +1874,11 @@ components:
           - type: 'null'
         operator:
           anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperator'
+          - items:
+              $ref: '#/components/schemas/PEWStatusOperatorItem'
+            type: array
           - type: 'null'
+          title: Operator
         conditions:
           anyOf:
           - items:
@@ -1935,88 +1938,37 @@ components:
       - Failed
       title: PEWStatusConditionType
       description: Condition type
-    PEWStatusOperator:
+    PEWStatusOperatorItem:
       properties:
-        config:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorConfig'
-          - type: 'null'
-        builder:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorBuilder'
-          - type: 'null'
-        service:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorService'
-          - type: 'null'
-        middleware:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorMiddleware'
-          - type: 'null'
-        ingress:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorIngress'
-          - type: 'null'
-        deployment:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorDeployment'
-          - type: 'null'
-        job:
-          anyOf:
-          - $ref: '#/components/schemas/PEWStatusOperatorJob'
-          - type: 'null'
+        handler:
+          $ref: '#/components/schemas/PEWStatusOperatorItemHandler'
+        state:
+          $ref: '#/components/schemas/PEWStatusOperatorItemState'
       type: object
-      title: PEWStatusOperator
-      description: State of operator subprocesses
-    PEWStatusOperatorBuilder:
+      required:
+      - handler
+      - state
+      title: PEWStatusOperatorItem
+      description: Operator states
+    PEWStatusOperatorItemHandler:
+      type: string
+      enum:
+      - config
+      - builder
+      - service
+      - middleware
+      - ingress
+      - deployment
+      - job
+      title: PEWStatusOperatorItemHandler
+      description: Operator handler type
+    PEWStatusOperatorItemState:
       type: string
       enum:
       - Finished
       - Failed
-      title: PEWStatusOperatorBuilder
-      description: Builder setup status
-    PEWStatusOperatorConfig:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorConfig
-      description: Configuration setup status
-    PEWStatusOperatorDeployment:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorDeployment
-      description: Service worker setup status
-    PEWStatusOperatorIngress:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorIngress
-      description: Exposure setup status
-    PEWStatusOperatorJob:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorJob
-      description: Task worker setup status
-    PEWStatusOperatorMiddleware:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorMiddleware
-      description: Interface configuration setup status
-    PEWStatusOperatorService:
-      type: string
-      enum:
-      - Finished
-      - Failed
-      title: PEWStatusOperatorService
-      description: Interface setup status
+      title: PEWStatusOperatorItemState
+      description: Operator handler result
     PEWStatusResult:
       properties:
         name:
@@ -2025,8 +1977,10 @@ components:
         phase:
           $ref: '#/components/schemas/PEWStatusResultPhase'
         finished:
-          type: string
-          format: date-time
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
           title: Finished
         code:
           type: integer
@@ -2045,7 +1999,6 @@ components:
       required:
       - name
       - phase
-      - finished
       - code
       - reason
       title: PEWStatusResult

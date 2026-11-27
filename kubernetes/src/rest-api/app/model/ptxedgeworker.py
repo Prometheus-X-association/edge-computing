@@ -705,101 +705,41 @@ class PEWStatusWorker(BaseModel):
     """
 
 
-class PEWStatusOperatorConfig(StrEnum):
+class PEWStatusOperatorItemHandler(StrEnum):
     """
-    Configuration setup status
+    Operator handler type
+    """
+
+    CONFIG = "config"
+    BUILDER = "builder"
+    SERVICE = "service"
+    MIDDLEWARE = "middleware"
+    INGRESS = "ingress"
+    DEPLOYMENT = "deployment"
+    JOB = "job"
+
+
+class PEWStatusOperatorItemState(StrEnum):
+    """
+    Operator handler result
     """
 
     FINISHED = "Finished"
     FAILED = "Failed"
 
 
-class PEWStatusOperatorBuilder(StrEnum):
+class PEWStatusOperatorItem(BaseModel):
     """
-    Builder setup status
-    """
-
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperatorService(StrEnum):
-    """
-    Interface setup status
+    Operator states
     """
 
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperatorMiddleware(StrEnum):
+    handler: PEWStatusOperatorItemHandler
     """
-    Interface configuration setup status
+    Operator handler type
     """
-
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperatorIngress(StrEnum):
+    state: PEWStatusOperatorItemState
     """
-    Exposure setup status
-    """
-
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperatorDeployment(StrEnum):
-    """
-    Service worker setup status
-    """
-
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperatorJob(StrEnum):
-    """
-    Task worker setup status
-    """
-
-    FINISHED = "Finished"
-    FAILED = "Failed"
-
-
-class PEWStatusOperator(BaseModel):
-    """
-    State of operator subprocesses
-    """
-
-    config: PEWStatusOperatorConfig | None = None
-    """
-    Configuration setup status
-    """
-    builder: PEWStatusOperatorBuilder | None = None
-    """
-    Builder setup status
-    """
-    service: PEWStatusOperatorService | None = None
-    """
-    Interface setup status
-    """
-    middleware: PEWStatusOperatorMiddleware | None = None
-    """
-    Interface configuration setup status
-    """
-    ingress: PEWStatusOperatorIngress | None = None
-    """
-    Exposure setup status
-    """
-    deployment: PEWStatusOperatorDeployment | None = None
-    """
-    Service worker setup status
-    """
-    job: PEWStatusOperatorJob | None = None
-    """
-    Task worker setup status
+    Operator handler result
     """
 
 
@@ -866,13 +806,13 @@ class PEWStatusResult(BaseModel):
     """
     Container status
     """
-    finished: AwareDatetime
+    finished: AwareDatetime | None = None
     """
-    Container termination timestamp
+    Container's termination timestamp
     """
     code: Annotated[int, Field(ge=0, le=255)]
     """
-    Container return code
+    Container's return code
     """
     reason: str
     """
@@ -893,9 +833,9 @@ class PEWStatus(BaseModel):
     """
     Worker states
     """
-    operator: PEWStatusOperator | None = None
+    operator: list[PEWStatusOperatorItem] | None = None
     """
-    State of operator subprocesses
+    Operator subprocess states
     """
     conditions: list[PEWStatusCondition] | None = None
     """

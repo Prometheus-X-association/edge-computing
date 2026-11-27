@@ -37,6 +37,15 @@ def patch_result(body: kopf.RawBody, result: PEWStatusResult) -> None:
         results.append(result.model_dump(mode="json"))
 
 
+def patch_operator(body: kopf.RawBody, result: PEWStatusResult) -> None:
+    results = body.setdefault("status", {}).setdefault("results", [])
+    if (existing_idx := next((i for i, r in enumerate(results)
+                              if r['name'] == result.name), None)) is not None:
+        results[existing_idx] = result.model_dump(mode="json")
+    else:
+        results.append(result.model_dump(mode="json"))
+
+
 ########################################################################################################################
 
 def patch_processed(body: kopf.RawBody, /, *, value: bool = True) -> None:
