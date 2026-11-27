@@ -283,9 +283,13 @@ async def pods_watcher(event: kopf.RawEvent,
                        logger: kopf.Logger,
                        **_: typing.Any) -> None:
     phase = event['object']['status']['phase']
-    # noinspection typed-dict
-    parent: str | None = next((owner.get('name') for owner in event['object']["metadata"].get('ownerReferences', [])
-                               if owner.get('kind') in ('Job', 'ReplicaSet')), None)
+    parent = event['object']['metadata'].get('labels', {}).get('ptxedgeworkers.dataspace.ptx.org/id')
+    if parent is None:
+        logger.warning(f"Parent reference is missing from pod labels! Fallback to extract from ownerReference!")
+        # noinspection typed-dict
+        parent = next((owner.get('name')
+                       for owner in event['object']["metadata"].get('ownerReferences', [])
+                       if owner.get('kind') in ('Job', 'ReplicaSet')), None)
     if parent is None:
         raise kopf.PermanentError("[EVENT] Owner reference is missing from pod!")
     elif parent not in event_register:
