@@ -675,16 +675,16 @@
               "operator": {
                 "type": "array",
                 "description": "Operator subprocess states",
+                "x-kubernetes-list-type": "map",
+                "x-kubernetes-list-map-keys": [
+                  "handler"
+                ],
                 "items": {
                   "type": "object",
                   "description": "Operator states",
                   "required": [
                     "handler",
                     "state"
-                  ],
-                  "x-kubernetes-list-type": "map",
-                  "x-kubernetes-list-map-keys": [
-                    "handler"
                   ],
                   "properties": {
                     "handler": {

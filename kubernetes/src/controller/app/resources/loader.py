@@ -14,9 +14,9 @@
 import http
 import typing
 
+import asyncer
 import kopf
 import yaml
-from asyncer import asyncify
 from kubernetes.aio import client
 
 from model.ptxedgeworker import PEW, PEWStatusOperatorItem, PEWStatusOperatorItemHandler, PEWStatusOperatorItemState
@@ -39,9 +39,9 @@ async def render_template(_type: PEWStatusOperatorItemHandler,
                           pew: PEW, name: str,
                           namespace: str,
                           memo: kopf.Memo) -> dict[str, typing.Any]:
-    template = await asyncify(memo.TEMPLATES.get_template)(name=TEMPLATE_FACTORY[_type])
+    template = await asyncer.asyncify(memo.TEMPLATES.get_template)(name=TEMPLATE_FACTORY[_type])
     manifest = await template.render_async(name=name, namespace=namespace, spec=pew.spec, cfg=memo.CONFIG)
-    body = await asyncify(yaml.safe_load)(stream=manifest)
+    body = await asyncer.asyncify(yaml.safe_load)(stream=manifest)
     return body
 
 
@@ -86,17 +86,17 @@ async def create_worker_configuration(pew: PEW,
             api = client.CoreV1Api(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_config_map_with_http_info(
+            resp = await api.create_namespaced_config_map_with_http_info(
                 namespace=namespace,
-                body=body,
+                body=client.V1ConfigMap(**body),
                 field_manager=memo.CONFIG.controller.manager
             )
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.CONFIG, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
+            logger.info(f"Created resource: {resp.data.kind}/{resp.data.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.CONFIG, failed=True)
@@ -130,17 +130,17 @@ async def create_worker_deployment(pew: PEW,
             api = client.AppsV1Api(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_deployment_with_http_info(
+            resp = await api.create_namespaced_deployment_with_http_info(
                 namespace=namespace,
-                body=body,
+                body=client.V1Deployment(**body),
                 field_manager=memo.CONFIG.controller.manager)
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.DEPLOYMENT,
                                      failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
+            logger.info(f"Created resource: {resp.data.kind}/{resp.data.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.DEPLOYMENT, failed=True)
@@ -174,16 +174,16 @@ async def create_worker_job(pew: PEW,
             api = client.BatchV1Api(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_job_with_http_info(
+            resp = await api.create_namespaced_job_with_http_info(
                 namespace=namespace,
-                body=body,
+                body=client.V1Job(**body),
                 field_manager=memo.CONFIG.controller.manager)
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.JOB, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
+            logger.info(f"Created resource: {resp.data.kind}/{resp.data.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.JOB, failed=True)
@@ -216,16 +216,16 @@ async def _create_service(pew: PEW,
             api = client.CoreV1Api(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_service_with_http_info(
+            resp = await api.create_namespaced_service_with_http_info(
                 namespace=namespace,
-                body=body,
+                body=client.V1Service(**body),
                 field_manager=memo.CONFIG.controller.manager)
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=_type, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
+            logger.info(f"Created resource: {resp.data.kind}/{resp.data.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=_type, failed=True)
@@ -302,20 +302,21 @@ async def create_middleware(pew: PEW,
             api = client.CustomObjectsApi(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_custom_object_with_http_info(
+            resp = await api.create_namespaced_custom_object_with_http_info(
                 group="traefik.io",
                 version="v1alpha1",
                 namespace=namespace,
                 plural="middlewares",
                 body=body,
                 field_manager=memo.CONFIG.controller.manager)
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.MIDDLEWARE,
                                      failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.get('kind')}/{obj.get('metadata', {}).get('name')}")
+            # noinspection unresolved-references
+            logger.info(f"Created resource: {resp.data.get('kind')}/{resp.data.get('metadata', {}).get('name')}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.MIDDLEWARE, failed=True)
@@ -349,16 +350,16 @@ async def create_ingress(pew: PEW,
             api = client.NetworkingV1Api(api_client=api_client)
             logger.info(f"Invoke k8s {api.__class__.__name__}...")
             # noinspection unresolved-references
-            obj, status, _ = await api.create_namespaced_ingress_with_http_info(
+            resp = await api.create_namespaced_ingress_with_http_info(
                 namespace=namespace,
-                body=body,
+                body=client.V1Ingress(**body),
                 field_manager=memo.CONFIG.controller.manager)
-            status = http.HTTPStatus(status)
+            status = http.HTTPStatus(resp.status_code)
             logger.debug(f"Received response: HTTP/{status} - {status.name}")
             if not status.is_success:
                 patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.INGRESS, failed=True)
                 raise kopf.TemporaryError(f"Kube API response: {status}")
-            logger.info(f"Created resource: {obj.kind}/{obj.metadata.name}")
+            logger.info(f"Created resource: {resp.data.kind}/{resp.data.metadata.name}")
     except client.ApiException as ex:
         logger.error(convert_k8s_api_error(ex))
         patch_handler_status(memo=memo, patch=patch, handler=PEWStatusOperatorItemHandler.INGRESS, failed=True)
