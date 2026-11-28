@@ -37,8 +37,8 @@ log = logging.getLogger(__name__)
 
 THRESHOLD_CROSS = 0.5
 THRESHOLD_MUTATE = 0.2
-FACTOR_POP = 2
-FACTOR_GEN = 5
+FACTOR_POP = 3
+FACTOR_GEN = 10
 
 
 # -------------------------------------------------------------

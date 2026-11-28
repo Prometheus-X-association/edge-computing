@@ -43,7 +43,7 @@ signal.signal(signal.SIGTERM, signal_handler)
 
 
 class SchedulerStrategy(enum.Enum):
-    RANDOM = "app.method.random_scheduler.do_random_pod_schedule"
+    RANDOM = "app.method.rnd_scheduler.do_random_pod_schedule"
     GENETIC = "app.method.ga_scheduler.do_ga_pod_schedule"
 
     def get_algorithm(self):
