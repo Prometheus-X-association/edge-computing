@@ -63,9 +63,9 @@ app = fastapi.FastAPI(title="PTX Edge Computing REST-API",
                       license_info=dict(name="Apache 2.0",
                                         url="https://www.apache.org/licenses/LICENSE-2.0.html"),
                       version=__version__,
-                      root_path=CONFIG.ROOT_PATH,
-                      servers=[dict(url=CONFIG.ROOT_PATH,
-                                    description="PTX Edge Computing")],
+                      # root_path=CONFIG.ROOT_PATH,
+                      # servers=[dict(url=CONFIG.ROOT_PATH,
+                      #               description="PTX Edge Computing")],
                       # redirect_slashes=False,
                       openapi_tags=[dict(name="Edge-Worker",
                                          description="Customer-facing API (EdgeAPI)",
@@ -82,8 +82,7 @@ app = fastapi.FastAPI(title="PTX Edge Computing REST-API",
                                          description="Internal management API")],
                       docs_url="/ui",
                       redoc_url=None,
-                      lifespan=lifespan,
-                      ignore_trailing_slash=True)
+                      lifespan=lifespan)
 
 
 ########################################################################################################################

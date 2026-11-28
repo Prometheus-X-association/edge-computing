@@ -7,10 +7,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   version: 1.0.0
-  x-creation-date: '2026-11-27T20:31:15'
-servers:
-- url: /
-  description: PTX Edge Computing
+  x-creation-date: '2026-11-28T15:45:21'
 paths:
   /version:
     get:
@@ -2412,7 +2409,7 @@ components:
         framework:
           type: string
           title: Framework
-          default: 0.143.3
+          default: 0.136.1
       type: object
       title: VersionsResponse
       description: API and used framework versions

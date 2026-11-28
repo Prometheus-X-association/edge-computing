@@ -2,6 +2,8 @@
 {{- $tls := ternary "true" "false" (eq ($.Values.gateway.proto | toString | lower) "https") -}}
 {{- $mwrCredRefs := printf "%s-%s@kubernetescrd" .Release.Namespace .Values.restapi.credential.secretName -}}
 {{- $mwrHeaderRefs := printf "%s-%s@kubernetescrd" .Release.Namespace "api-secure-headers" -}}
+{{- $mwrStripPrefixRefs := printf "%s-%s@kubernetescrd" .Release.Namespace "rest-api-stripprefix" -}}
+{{- $mwrs := printf "%s" (join "," (list $mwrCredRefs $mwrHeaderRefs $mwrStripPrefixRefs)) -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -11,7 +13,7 @@ metadata:
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: {{ $entryPoint }}
     traefik.ingress.kubernetes.io/router.tls: {{ $tls | quote }}
-    traefik.ingress.kubernetes.io/router.middlewares: {{ printf "%s" (join "," (list $mwrCredRefs $mwrHeaderRefs)) }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ $mwrs }}
 spec:
   ingressClassName: traefik
   rules:

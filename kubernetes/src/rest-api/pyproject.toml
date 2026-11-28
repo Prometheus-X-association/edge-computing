@@ -19,7 +19,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules"
 ]
 dependencies = [
-    "fastapi~=0.141.1",
+    "fastapi~=0.165.0",
     "pydantic",
     "starlette",
     "uvicorn",
@@ -27,7 +27,7 @@ dependencies = [
     "urllib3",
     "anyio",
     "kubernetes_asyncio~=36.1.0",
-    "pydantic-settings~=2.15.0"
+    "pydantic-settings~=2.16.3"
 ]
 
 [project.urls]

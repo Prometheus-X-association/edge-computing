@@ -111,7 +111,8 @@ spec:
           image: ${REGISTRY}:${REGISTRY_PORT}/${API_IMG}
           imagePullPolicy: IfNotPresent
           command: [ "uvicorn", "app.main:app", "--host=0.0.0.0", "--port=${API_PORT}", "--workers=2",
-                     "--proxy-headers", "--forwarded-allow-ips='*'", "--access-log", "--log-level=debug" ]
+                     "--root-path=/${PREFIX}", "--proxy-headers", "--forwarded-allow-ips='*'",
+                     "--access-log", "--log-level=debug" ]
           env:
             - name: API_ROOT_PATH
               value: "/ptx-edge/api/v1"
@@ -159,6 +160,10 @@ type: Opaque
 metadata:
   name: ${API_CRED_NAME}
   namespace: ${PTX}
+  labels:
+    app.kubernetes.io/name: ${REST_API}
+    env: ${ENV}
+    tier: edge
 data:
   users: ${API_CREDS_BASE64_ENCODED}
 ---
@@ -167,6 +172,10 @@ kind: Middleware
 metadata:
   name: ${API_CRED_NAME}
   namespace: ${PTX}
+  labels:
+    app.kubernetes.io/name: ${REST_API}
+    env: ${ENV}
+    tier: edge
 spec:
   basicAuth:
     secret: ${API_CRED_NAME}
@@ -177,6 +186,10 @@ kind: Middleware
 metadata:
   name: api-secure-headers
   namespace: ${PTX}
+  labels:
+    app.kubernetes.io/name: ${REST_API}
+    env: ${ENV}
+    tier: edge
 spec:
   headers:
     frameDeny: true
@@ -189,6 +202,20 @@ spec:
     stsPreload: true
     stsSeconds: 31536000
 ---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ${REST_API}-stripprefix
+  namespace: ${PTX}
+  labels:
+    app.kubernetes.io/name: ${REST_API}
+    env: ${ENV}
+    tier: edge
+spec:
+  stripPrefix:
+    prefixes:
+      - /${PREFIX}
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -200,7 +227,7 @@ metadata:
     tier: edge
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
-    traefik.ingress.kubernetes.io/router.middlewares: ${PTX}-${API_CRED_NAME}@kubernetescrd,${PTX}-api-secure-headers@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: ${PTX}-${API_CRED_NAME}@kubernetescrd,${PTX}-api-secure-headers@kubernetescrd,${PTX}-${REST_API}-stripprefix@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:

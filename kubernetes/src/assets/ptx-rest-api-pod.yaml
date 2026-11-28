@@ -84,9 +84,8 @@ spec:
     - name: rest-api
       image: registry.k3d.local:5000/ptx-edge/rest-api:1.0
       imagePullPolicy: IfNotPresent
-      #command: [ "uvicorn", "app.main:app", "--workers=2",
-      #           "--host=0.0.0.0", "--port=8080",
-      #           "--reload", "--reload-dir=app",
+      #command: [ "uvicorn", "app.main:app", "--host=0.0.0.0", "--port=8080", "--workers=2",
+      #           "--root-path=/ptx-edge/api/v1", "--proxy-headers", "--forwarded-allow-ips='*'",
       #           "--access-log", "--log-level=debug" ]
       command: [ "/bin/sh", "-c", "sleep infinity" ]
       env:
@@ -143,6 +142,18 @@ spec:
     secret: api-basic-auth
     realm: ptx-edge
 ---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rest-api-stripprefix
+  namespace: ptx-edge
+  labels:
+    app: rest-api
+spec:
+  stripPrefix:
+    prefixes:
+      - /ptx-edge/api/v1
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -151,7 +162,7 @@ metadata:
   annotations:
     ingress.kubernetes.io/ssl-redirect: "false"
     traefik.ingress.kubernetes.io/router.entrypoints: web
-    traefik.ingress.kubernetes.io/router.middlewares: ptx-edge-api-basic-auth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: ptx-edge-api-basic-auth@kubernetescrd,ptx-edge-rest-api-stripprefix@kubernetescrd
 spec:
   rules:
     - http:
