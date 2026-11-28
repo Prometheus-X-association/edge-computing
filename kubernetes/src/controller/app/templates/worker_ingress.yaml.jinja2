@@ -24,7 +24,9 @@ metadata:
     {# autofilled #}
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: {{ "websecure" if public and public.proto == "https" else "web" }}
+    {% if middlewares %}
     traefik.ingress.kubernetes.io/router.middlewares: {{ middlewares | join(",") }}
+    {% endif %}
 spec:
   ingressClassName: traefik
   rules:

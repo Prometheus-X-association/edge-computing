@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import http
+import pprint
 import typing
 
 import asyncer
@@ -20,7 +21,7 @@ import yaml
 from kubernetes.aio import client
 
 from model.ptxedgeworker import PEW, PEWStatusOperatorItem, PEWStatusOperatorItemHandler, PEWStatusOperatorItemState
-from utils.helper import sanitize_model, convert_k8s_api_error
+from utils.helper import convert_k8s_api_error
 
 ########################################################################################################################
 
@@ -79,7 +80,7 @@ async def create_worker_configuration(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=True, nested="spec.template")
-    logger.debug(f"Rendered configuration object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered configuration object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
@@ -123,7 +124,7 @@ async def create_worker_deployment(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=True, nested="spec.template")
-    logger.debug(f"Rendered deployment object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered deployment object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
@@ -167,7 +168,7 @@ async def create_worker_job(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=True, nested="spec.template")
-    logger.debug(f"Rendered deployment object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered job object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
@@ -209,7 +210,7 @@ async def _create_service(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=forced_name)
-    logger.debug(f"Rendered service object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered service object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
@@ -295,7 +296,7 @@ async def create_middleware(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=False)
-    logger.debug(f"Rendered service object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered middleware object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
@@ -343,7 +344,7 @@ async def create_ingress(pew: PEW,
                                  namespace=namespace,
                                  memo=memo)
     kopf.adopt(body, strict=True, forced=False)
-    logger.debug(f"Rendered service object:\n{sanitize_model(body)}")
+    logger.debug(f"Rendered ingress object:\n{pprint.pformat(body, indent=2, sort_dicts=False)}")
     ####
     try:
         async with client.ApiClient() as api_client:
