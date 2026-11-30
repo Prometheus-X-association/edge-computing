@@ -95,13 +95,13 @@ COMPONENTS=(builder controller ptx registry rest-api scheduler)
 #
 BUILD_IMG="ptx-edge/builder:1.0"
 CONTROL_IMG="ptx-edge/controller:1.0"
-PDC_IMG="ptx/connector:1.11.0-slim"
+PDC_IMG="ptx/connector:main-slim"
 MONGODB_IMG="ptx/mongodb:8.0.23-slim"
 API_IMG="ptx-edge/rest-api:1.0"
 SCHED_IMG="ptx-edge/scheduler:1.0"
 
 # PTX-sandbox components
-CATALOG_IMG="ptx-sandbox/catalog:1.11.0-slim"
+CATALOG_IMG="ptx-sandbox/catalog:main-slim"
 SANDBOX="ptx-sandbox"
 CATALOG="catalog"
 CATALOG_DNS="${CATALOG}.${SANDBOX}.svc.cluster.local"

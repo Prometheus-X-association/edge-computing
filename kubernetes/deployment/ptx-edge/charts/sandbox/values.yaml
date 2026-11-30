@@ -11,19 +11,19 @@ contract:
   # name of the Contract Manager service in the sandbox
   name: contract
   # full image path of the mocked service
-  image: registry.k3d.local:5000/ptx-sandbox/contract:1.11.0-slim
+  image: registry.k3d.local:5000/ptx-sandbox/contract:main-slim
 # consent contains settings for the Consent Manager service
 consent:
   # name of the Consent Manager service in the sandbox
   name: consent
   # full image path of the mocked service
-  image: registry.k3d.local:5000/ptx-sandbox/consent:1.11.0-slim
+  image: registry.k3d.local:5000/ptx-sandbox/consent:main-slim
 # catalog contains settings for the Dataspace Catalog service
 catalog:
   # name of Dataspace Catalog service in the sandbox
   name: catalog
   # full image path of the mocked service
-  image: registry.k3d.local:5000/ptx-sandbox/catalog:1.11.0-slim
+  image: registry.k3d.local:5000/ptx-sandbox/catalog:main-slim
 # credential contains the keys for the pdc instance to communicate with the mocked dataspace services
 credential:
   # serviceKey is the Client ID API credential for the mocked catalogue (required if <global.sandboxed> is true)

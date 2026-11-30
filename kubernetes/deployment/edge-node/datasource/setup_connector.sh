@@ -98,7 +98,7 @@ if [ "${FORCE_RECREATE}" = "true" ] || [ ! -d "${DS_PDC_DIR}" ] || [ -z "$( ls -
     log "Pull PDC source with version: ${DS_PDC_VER}..."
     git clone "${DS_PDC_REPO}" "${DS_PDC_DIR}"
     pushd "${DS_PDC_DIR}"
-        git switch -C "build-${DS_PDC_VER}" --no-track "${DS_PDC_VER}"
+        git switch --detach "${DS_PDC_VER}"
     popd
 
     if [ "${DS_PDC_VER}" != "main" ]; then

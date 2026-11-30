@@ -18,14 +18,15 @@ PTX_PREFIX := ptx
 PTX_SANDBOX_PREFIX := ptx-sandbox
 PTX_CORE := catalog contract consent
 PDC_REPO := https://github.com/Prometheus-X-association/dataspace-connector.git
-PDC_VER := 1.11.0
+#PDC_VER := v1.11.0
+PDC_VER := main
 PDC_ENV := production
 MONGO_VER := 8.0.23
 
-build-orig:
+build-orig ::
 	TMP_DIR=$$(mktemp -d) && cd $${TMP_DIR}; \
 	git clone ${PDC_REPO} && cd dataspace-connector; \
-	git switch --detach v${PDC_VER}; \
+	git switch --detach ${PDC_VER}; \
 	# docker compose build; \
 	docker build -f ./docker/app/Dockerfile --build-arg ENV=${PDC_ENV} -t ${PTX_PREFIX}/connector:${PDC_VER} .; \
 	# docker build -f ./docker/mongodb/Dockerfile -t ${PTX_PREFIX}/mongodb:${PDC_VER} .; \
@@ -36,10 +37,10 @@ build-orig:
 	rm -rf $${TMP_DIR}
 	docker images -f reference=${PTX_PREFIX}/* -f reference=${PTX_SANDBOX_PREFIX}/*
 
-build-pdc:
+build-pdc ::
 	TMP_DIR=$$(mktemp -d) && pushd $${TMP_DIR}; \
 		git clone ${PDC_REPO} && cd dataspace-connector; \
-		git switch --detach v${PDC_VER}; \
+		git switch --detach ${PDC_VER}; \
 	popd; \
 	cp -v ./pdc/.dockerignore $${TMP_DIR}/dataspace-connector; \
 	cp -Rv ./pdc/scripts $${TMP_DIR}/dataspace-connector/scripts; \
@@ -49,10 +50,10 @@ build-pdc:
 					-t ${PTX_PREFIX}/mongodb:${MONGO_VER}-slim $${TMP_DIR}/dataspace-connector; \
 	rm -rf $${TMP_DIR}
 
-build:
+build ::
 	TMP_DIR=$$(mktemp -d) && pushd $${TMP_DIR}; \
 		git clone ${PDC_REPO} && cd dataspace-connector; \
-		git switch --detach v${PDC_VER}; \
+		git switch --detach ${PDC_VER}; \
 	popd; \
 	cp -v ./pdc/.dockerignore $${TMP_DIR}/dataspace-connector; \
 	cp -Rv ./pdc/scripts $${TMP_DIR}/dataspace-connector/scripts; \
@@ -72,56 +73,54 @@ build:
 
 ########################################################################################################################
 
-run-catalog:
+run-catalog ::
 	@# cd pdc && docker compose up catalog
 	docker ps -aq -f name=ptx-catalog | xargs -r docker rm -f
 	docker run -d --name ptx-catalog -p 3002:8082 --no-healthcheck \
 					--add-host gw.ptx-edge.cluster.k3s:host-gateway -ti ptx-sandbox/catalog:${PDC_VER}-slim
 	docker ps -f name=ptx-catalog
 
-run-pdc:
+run-pdc ::
 	cd pdc && docker compose up
 
-stop-pdc:
+stop-pdc ::
 	cd pdc && docker compose down -v
 
-run-pdc-test:
+run-pdc-test ::
 	cd pdc && docker compose -f test/docker-compose.yaml up
 
-stop-pdc-test:
+stop-pdc-test ::
 	cd pdc && docker compose -f test/docker-compose.yaml down -v
 
 ########################################################################################################################
 
-run-core:
+run-core ::
 	cd sandbox && docker compose up
 
-stop-core:
+stop-core ::
 	cd sandbox && docker compose down -v
 
-run-sandbox:
+run-sandbox ::
 	cd sandbox && docker compose --profile mocked up
 
-stop-sandbox:
+stop-sandbox ::
 	cd sandbox && docker compose --profile mocked down -v
 	rm -f .pdc.login.json
 
 ########################################################################################################################
 
-docker-test-setup: build
+docker-test-setup :: build
 
-docker-unit-tests: docker-test-setup
+docker-unit-tests :: docker-test-setup
 	cd sandbox && docker compose up --force-recreate --always-recreate-deps --wait --wait-timeout=60
 	curl -SsLI -o /dev/null http://localhost:3002/v1/catalog/participants/66d18a1dee71f9f096baec08
 	@echo ">>> No unit test is defined for PTX sandbox!"
 	cd sandbox && docker compose down --timeout=30
 
-unit-tests:
+unit-tests ::
 	@echo ">>> No local unit test is defined for PTX sandbox!"
 
-purge:
+purge ::
 	docker image ls -q -f reference=${PTX_PREFIX}/* -f reference=${PTX_SANDBOX_PREFIX}/* | xargs -r docker rmi -f
 
-.PHONY: build-orig build run-catalog run-pdc stop-pdc run-pdc-test stop-pdc-test run-core stop-core \
-			run-sandbox stop-sandbox docker-test-setup docker-unit-tests unit-test purge
 .DEFAULT_GOAL := build

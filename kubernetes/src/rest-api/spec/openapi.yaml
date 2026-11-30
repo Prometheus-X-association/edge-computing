@@ -7,7 +7,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   version: 1.0.0
-  x-creation-date: '2026-11-30T11:54:37'
+  x-creation-date: '2026-11-30T20:19:38'
 paths:
   /version:
     get:
@@ -65,6 +65,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       responses:
         '200':
           description: Successful Response
@@ -106,6 +107,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       - name: tolerance
         in: query
         required: false
@@ -166,6 +168,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       - name: label
         in: query
         required: false
@@ -233,6 +236,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       responses:
         '200':
           description: Successful Response
@@ -275,6 +279,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       responses:
         '200':
           description: Successful Response
@@ -321,6 +326,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       responses:
         '200':
           description: Successful Response
@@ -369,6 +375,7 @@ paths:
           description: Worker name
           example: worker
           title: Name
+        description: Worker name
       - name: state
         in: query
         required: false
@@ -731,6 +738,7 @@ paths:
           maxLength: 63
           description: K8s-compatible batch ID
           title: Id
+        description: K8s-compatible batch ID
       - name: resource
         in: query
         required: false
@@ -773,6 +781,7 @@ paths:
           maxLength: 63
           description: K8s-compatible batch ID
           title: Id
+        description: K8s-compatible batch ID
       - name: resource
         in: query
         required: false
@@ -835,6 +844,7 @@ paths:
           maxLength: 63
           description: K8s-compatible batch ID
           title: Id
+        description: K8s-compatible batch ID
       responses:
         '200':
           description: Successful Response
@@ -2409,7 +2419,7 @@ components:
         framework:
           type: string
           title: Framework
-          default: 0.136.1
+          default: 0.165.0
       type: object
       title: VersionsResponse
       description: API and used framework versions

@@ -61,7 +61,7 @@ connector:
   # image defines the REPOSITORY or whole image ref where domain and version can be undefined
   image: connector
   # version explicitly defines the image tag (default: appVersion defined in chart)
-  version: 1.11.0-slim
+  version: main-slim
   # port on which the connector listens
   port: 3000
   # credential contains the keys for the pdc instance to communicate with the catalog

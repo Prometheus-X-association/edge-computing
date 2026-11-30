@@ -21,7 +21,7 @@ source "${ROOT_DIR}/creds/exchange.env"
 ########################################################################################################################
 
 PDC_REPO=https://github.com/Prometheus-X-association/dataspace-connector.git
-PDC_VERSION="1.11.0"
+PDC_VERSION="main"
 PDC_IMG="dataspace-connector"
 #PDC_DIR="${HOME}/pdc"
 
