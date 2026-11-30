@@ -57,6 +57,7 @@ NODE_FED="node-federated"
 # Registry
 REGISTRY="registry.k3d.local"
 REGISTRY_PORT=5000
+REGISTRY_CACHE_DIR="${HOME}/.cache/${REGISTRY}"
 # Loaded from creds/fured-cloud-creds.sh !
 ### REGISTRY_USER=
 ### REGISTRY_SECRET=

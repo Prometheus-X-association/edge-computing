@@ -82,7 +82,7 @@ registries:
     image: ptx-edge/registry:1.0
     hostPort: "${REGISTRY_PORT}"
     volumes:
-      - ${SCRIPT_DIR}/.cache:/var/lib/registry   # Persist data locally
+      - ${REGISTRY_CACHE_DIR}:/var/lib/registry   # Persist data locally
   config: |
     mirrors:
       ${REGISTRY}:${REGISTRY_PORT}:

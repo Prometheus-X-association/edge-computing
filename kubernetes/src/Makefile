@@ -16,6 +16,7 @@ export REGISTRY=registry.k3d.local
 export REGISTRY_PORT=5000
 export REGISTRY_USER=admin
 export REGISTRY_SECRET=admin
+export REGISTRY_CACHE_DIR=${HOME}/.cache/${REGISTRY}
 
 K3D_REG := registry.k3d.localhost:5000
 REG_CREDS := ${REGISTRY_USER}:${REGISTRY_SECRET}
@@ -38,6 +39,7 @@ build ::
 rebuild :: | purge build
 
 setup ::
+	mkdir -p ${REGISTRY_CACHE_DIR}
 	k3d cluster create --config=${ASSETS}/k3d-dev-cluster.yaml
 	kubectl create namespace ptx-edge && kubectl config set-context --current --namespace ptx-edge
 	kubectl create namespace ptx-sandbox
@@ -373,6 +375,7 @@ reset :: | teardown build setup
 
 purge :: clear-test
 	rm -rf ${PROJECT_ROOT}/.cache
+	sudo rm -rf ${REGISTRY_CACHE_DIR}
 	docker image ls -qf "reference=ptx/*" -f "reference=ptx-edge/*" \
 					 -f "reference=ptx-sandbox/*" -f "reference=samples/*" | xargs -r docker rmi -f
 	docker image prune -f

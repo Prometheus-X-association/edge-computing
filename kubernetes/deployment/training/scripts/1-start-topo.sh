@@ -19,6 +19,7 @@ source "$(readlink -f "$(dirname "$0")/../cfg/config.sh")"
 ########################################################################################################################
 
 LOG "Creating cluster infrastructure..."
+mkdir -p "${REGISTRY_CACHE_DIR}"
 k3d cluster create --config="${SCRIPT_DIR}/rsc/k3d-cluster-setup.yaml"  # k3d resolves envvars by default
 ${KCTL} cluster-info
 
