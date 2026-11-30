@@ -121,8 +121,8 @@ function wait_for_exposed() {
     else
         warning "Skip interface checking"
     fi
-    echo -e "\n>>> ${_WKR} is also exposed on https://${PRIMARY_HOST}/worker/${_WKR}"
-    echo -e "\n>>> ${_WKR} is also exposed on https://${GW_HOST}/worker/${_WKR}"
+    echo -e "\n>>> ${_WKR} is also exposed on https://${PRIMARY_HOST}/worker/${_WKR}${_PATH}"
+    echo -e "\n>>> ${_WKR} is also exposed on https://${GW_HOST}/worker/${_WKR}${_PATH}"
 }
 
 ########################################################################################################################
