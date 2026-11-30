@@ -1,4 +1,4 @@
-#!/usr/bin/env python3.14
+#!/usr/bin/env python3
 # Copyright 2026 Janos Czentye
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,9 +15,9 @@
 import datetime
 import enum
 import pathlib
+import sys
 
 import click
-import sys
 
 PROJECT_DIR: pathlib.Path = pathlib.Path(__file__).parent.parent.resolve()
 
@@ -28,6 +28,7 @@ class EXTFORMAT(enum.StrEnum):
     json = "json"
 
 
+# noinspection argument-list
 @click.command(help="Generate OpenAPI specification")
 @click.option("-t", "--type", "_type", type=click.Choice(tuple(EXTFORMAT.__members__.values()),
                                                          case_sensitive=False),

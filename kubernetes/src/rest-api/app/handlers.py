@@ -19,7 +19,7 @@ import aiohttp
 import anyio
 import fastapi
 import urllib3
-from kubernetes_asyncio import client
+from kubernetes.aio import client
 
 from app.model.errors import (raise_for_k8s_error, raise_for_failed_k8s_request,
                               raise_for_network_error, raise_for_timeout_error)
@@ -329,6 +329,7 @@ async def create_workers_batch(request: fastapi.Request,
         for ex in exgroup.exceptions:
             details.append(getattr(ex, 'detail', {}))
         logger.debug(f"Assembled response body:\n{pprint.pformat(details, sort_dicts=False)}")
+        # noinspection unresolved-references
         status_code = max((ex.status_code for ex in exgroup.exceptions if hasattr(ex, 'status_code')),
                           default=fastapi.status.HTTP_500_INTERNAL_SERVER_ERROR)
         logger.debug(f"Calculated response status code: {status_code}")

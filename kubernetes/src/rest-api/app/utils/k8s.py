@@ -20,11 +20,11 @@ import typing
 
 import fastapi
 from fastapi import Query
-from kubernetes_asyncio import client, config, watch
+from kubernetes.aio import config, client, watch
 
 from app.model.ptxedgeworker import PEW
 from app.utils.config import CONFIG
-from app.utils.helper import (str2bool, get_k8s_obj_res)
+from app.utils.helper import str2bool, get_k8s_obj_res
 from app.utils.logger import logger
 
 K8sLabelCollectionType = typing.Annotated[
@@ -53,7 +53,7 @@ class K8sAPIMethod(enum.StrEnum):
 
 
 async def invoke_k8s_pew_api(method: K8sAPIMethod,
-                             body: dict[str, typing.Any] | object | None = None,
+                             body: dict[str, typing.Any] | client.V1DeleteOptions | None = None,
                              name: str | None = None,
                              status: bool = False,
                              label_selector: typing.Sequence[str] | None = None,
@@ -77,8 +77,8 @@ async def invoke_k8s_pew_api(method: K8sAPIMethod,
         logger.debug(f"Assembled k8s API request parameters:\n{pprint.pformat(params, sort_dicts=False)}")
         caller = "namespaced_custom_object_status" if status else "namespaced_custom_object"
         api_caller = getattr(api, f"{method.value}_{caller}_with_http_info")
-        obj, status, _ = await api_caller(**params)
-        return obj, status
+        resp: client.ApiResponse[dict[str, typing.Any]] = await api_caller(**params)
+        return resp.data, resp.status_code
 
 
 async def invoke_k8s_node_api(method: K8sAPIMethod,
@@ -97,8 +97,8 @@ async def invoke_k8s_node_api(method: K8sAPIMethod,
             params["label_selector"] = label_selector
         logger.debug(f"Assembled k8s API request parameters:\n{pprint.pformat(params, sort_dicts=False)}")
         api_caller = getattr(api, f"{method.value}_node_with_http_info")
-        obj, status, _ = await api_caller(**params)
-        return obj, status
+        resp: client.ApiResponse[client.V1Node | client.V1NodeList] = await api_caller(**params)
+        return resp.data, resp.status_code
 
 
 async def invoke_k8s_pod_api(method: K8sAPIMethod,
@@ -117,8 +117,9 @@ async def invoke_k8s_pod_api(method: K8sAPIMethod,
             params["label_selector"] = label_selector
         logger.debug(f"Assembled k8s API request parameters:\n{pprint.pformat(params, sort_dicts=False)}")
         api_caller = getattr(api, f"{method.value}_namespaced_pod_with_http_info")
-        obj, status, _ = await api_caller(namespace=CONFIG.WORKER_NS, **params)
-        return obj, status
+        resp: client.ApiResponse[client.V1Pod | client.V1PodList] = await api_caller(namespace=CONFIG.WORKER_NS,
+                                                                                     **params)
+        return resp.data, resp.status_code
 
 
 ########################################################################################################################
@@ -152,7 +153,8 @@ async def watch_for_pew_resource_state(name: str,
                       plural=PEW.plural)
         logger.info(f"Obtaining status for worker: {name}...")
         obj = await api.get_namespaced_custom_object_status(name=name, **params)
-        if str2bool(obj.get('status', {}).get("worker", {}).get(state)):
+        obj_state = obj.get('status', {}).get("worker", {}).get(state) if isinstance(obj, dict) else None
+        if str2bool(obj_state):
             return True
         else:
             logger.debug(f"State: {state} is missing from worker[{name}]")

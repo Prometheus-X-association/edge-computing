@@ -18,7 +18,7 @@ import typing
 import aiohttp
 import fastapi
 import urllib3
-from kubernetes_asyncio import client
+from kubernetes.aio import client
 from pydantic import BaseModel, Field
 
 from app.model.ptxedgeworker import PEW

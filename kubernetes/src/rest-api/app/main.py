@@ -23,7 +23,7 @@ import fastapi
 import pydantic
 import urllib3
 from fastapi import BackgroundTasks
-from kubernetes_asyncio import client
+from kubernetes.aio import client
 
 from app import __version__
 from app.handlers import (watch_for_worker_status, create_pew_worker, list_all_incluster_workers,

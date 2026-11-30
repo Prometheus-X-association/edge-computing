@@ -142,8 +142,8 @@ def assemble_internal_worker_endpoint_url(name: str, port: int, proto: str = "ht
     return f"{proto.lower()}://{name}.{CONFIG.WORKER_NS}.svc.cluster.local:{port}"
 
 
-def assemble_exposed_worker_endpoint_url(request: fastapi.Request, name: str, proto: str = "https" ) -> str:
-    proto = request.headers.get('x-forwarded-proto', proto.lower())
+def assemble_exposed_worker_endpoint_url(request: fastapi.Request, name: str, proto: str | None = "https") -> str:
+    proto = request.headers.get('x-forwarded-proto', proto.lower() if proto else "https")
     if not (base := request.headers.get('x-forwarded-host')):
         base = request.headers['host']
     return f"{proto}://{base}/worker/{name}"
