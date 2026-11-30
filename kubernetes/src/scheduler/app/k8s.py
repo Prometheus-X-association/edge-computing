@@ -12,12 +12,12 @@
 import datetime
 import json
 import logging
+import time
 import typing
 
-import time
+from kubernetes import client
 
 from app.utils import deep_filter
-from kubernetes import client
 
 log = logging.getLogger(__name__)
 
@@ -27,10 +27,13 @@ def get_available_nodes() -> typing.Generator[client.V1Node, None, None]:
 
     :return:
     """
-    for node in client.CoreV1Api().list_node(field_selector="spec.unschedulable=false").items:
-        for status in node.status.conditions:
-            if status.status == "True" and status.type == "Ready":
-                yield node
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        for node in api.list_node(field_selector="spec.unschedulable=false").items:
+            if node.status and node.status.conditions:
+                for status in node.status.conditions:
+                    if status.status == "True" and status.type == "Ready":
+                        yield node
 
 
 def get_pods_by_node(node: str, ns: str) -> typing.Generator[client.V1Pod, None, None]:
@@ -38,9 +41,11 @@ def get_pods_by_node(node: str, ns: str) -> typing.Generator[client.V1Pod, None,
 
     :return:
     """
-    for pod in client.CoreV1Api().list_namespaced_pod(namespace=ns, field_selector=f"spec.nodeName={node}").items:
-        if pod.status.phase == "Running":
-            yield pod
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        for pod in api.list_namespaced_pod(namespace=ns, field_selector=f"spec.nodeName={node}").items:
+            if pod.status and pod.status.phase == "Running":
+                yield pod
 
 
 def assign_pod_to_node(pod: client.V1Pod, ns: str, node_meta: dict[str, typing.Any], scheduler: str,
@@ -65,10 +70,12 @@ def assign_pod_to_node(pod: client.V1Pod, ns: str, node_meta: dict[str, typing.A
                                                                     uid=node_meta['uid']))
     log.debug(f"Created binding body:\n{json.dumps(deep_filter(binding_body.to_dict()), indent=4, default=str)}")
     try:
-        # Disable automatic response deserialization to bypass issue: https://github.com/kubernetes-client/python/issues/825
-        client.CoreV1Api().create_namespaced_binding(namespace=ns, body=binding_body, _preload_content=False)
-        raise_successful_k8s_scheduling_event(pod=pod, ns=ns, node=node_meta["name"], scheduler=scheduler,
-                                              method=method)
+        with client.ApiClient() as api_client:
+            api = client.CoreV1Api(api_client=api_client)
+            # Disable automatic response deserialization to bypass issue: https://github.com/kubernetes-client/python/issues/825
+            api.create_namespaced_binding(namespace=ns, body=binding_body, _preload_content=False)
+            raise_successful_k8s_scheduling_event(pod=pod, ns=ns, node=node_meta["name"], scheduler=scheduler,
+                                                  method=method)
         return True
     except client.ApiException as e:
         log.error(f"Error received:\n{e}")
@@ -89,7 +96,8 @@ def create_scheduling_event(pod: client.V1Pod, ns: str, scheduler: str,
     :return:
     """
     log.info(f"Create scheduling event for pod[{pod.metadata.name}]...")
-    timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    # timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    timestamp = datetime.datetime.now(datetime.UTC)
     event_body = client.CoreV1Event(metadata=client.V1ObjectMeta(namespace=ns,
                                                                  name=f"{pod.metadata.name}.{time.time()}",
                                                                  creation_timestamp=timestamp),
@@ -125,7 +133,8 @@ def raise_successful_k8s_scheduling_event(pod: client.V1Pod, ns: str, node: str,
                                          msg=f"Successfully assigned {ns}/{pod.metadata.name} to {node} "
                                              f"by scheduler: {scheduler}[{method}]")
     try:
-        client.CoreV1Api().create_namespaced_event(namespace=ns, body=event_body)
+        with client.ApiClient() as api_client:
+            client.CoreV1Api(api_client=api_client).create_namespaced_event(namespace=ns, body=event_body)
     except client.ApiException as e:
         log.error(f"Error received:\n{e}")
 
@@ -147,6 +156,7 @@ def raise_failed_k8s_scheduling_event(pod: client.V1Pod, ns: str, scheduler: str
                                              f"by scheduler: {scheduler}[{method}]. "
                                              f"Reason: {msg}")
     try:
-        client.CoreV1Api().create_namespaced_event(namespace=ns, body=event_body)
+        with client.ApiClient() as api_client:
+            client.CoreV1Api(api_client=api_client).create_namespaced_event(namespace=ns, body=event_body)
     except client.ApiException as e:
         log.error(f"Error received:\n{e}")

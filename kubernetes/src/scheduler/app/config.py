@@ -14,9 +14,8 @@ import json
 import logging
 import os
 import pathlib
-import typing
-
 import sys
+import typing
 
 from kubernetes import config
 

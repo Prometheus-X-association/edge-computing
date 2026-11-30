@@ -22,13 +22,13 @@
 #    pip install networkx
 #
 import functools as ft
+import itertools as it
 import logging
+import math
 import operator as op
 import random as rnd
 import typing
 
-import itertools as it
-import math
 import networkx as nx
 
 from app.convert import read_topo_from_file, read_pod_from_file, RESOURCES, CAPABILITIES
