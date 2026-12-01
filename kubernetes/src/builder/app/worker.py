@@ -77,7 +77,7 @@ def configure_worker_pull_credential(name: str, cred: DockerRegistryAuth, app: s
     secret = create_image_pull_secret(name=name, user=user, passwd=secret, server=cred.server,
                                       namespace=namespace, app=app, projected=True, timeout=timeout)
     log.debug(f"Created secret description:\n{pprint.pformat(secret.to_dict()) if secret else None}")
-    return secret.metadata.uid if secret else None
+    return secret.metadata.uid if secret and secret.metadata else None
 
 
 def collect_worker_from_ptx(exchange: str, dst: str, retry: int | None = None,

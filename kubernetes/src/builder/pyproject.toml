@@ -19,14 +19,13 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules"
 ]
 dependencies = [
-    'python-benedict[toml]',
+    'python-benedict[toml]~=0.41.0',
     'requests~=2.34.2',
     'requests-toolbelt~=1.0.0',
     'urllib3',
     'certifi',
     'PyYAML~=6.0.3',
-    'kubernetes~=36.0.3',
-    'pytest~=9.0.3'
+    'kubernetes~=37.0.3',
 ]
 
 [project.urls]
@@ -37,7 +36,7 @@ Issues = "https://github.com/Prometheus-X-association/edge-computing/issues"
 [project.optional-dependencies]
 test = [
     "virtualenv",
-    "pytest",
+    'pytest~=9.0.3',
     "pytest-custom_exit_code~=0.3.0",
     "tox"
 ]

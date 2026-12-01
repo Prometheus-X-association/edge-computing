@@ -115,9 +115,11 @@ def create_image_pull_secret(name: str, user: str, passwd: str, server: str = "h
     if namespace is None:
         namespace = pathlib.Path(PROJECTED_NS_FILE).read_text() if projected else "default"
     try:
-        return client.CoreV1Api().create_namespaced_secret(namespace=namespace,
-                                                           body=secret_body,
-                                                           _request_timeout=timeout)
+        with client.ApiClient() as api_client:
+            api = client.CoreV1Api(api_client=api_client)
+            return api.create_namespaced_secret(namespace=namespace,
+                                                body=secret_body,
+                                                _request_timeout=timeout)
     except OpenApiException as e:
         log.error(f"Error:\n{e}")
 
@@ -156,9 +158,11 @@ def create_service(name: str, port: int, target_port: int, namespace: str | None
     if namespace is None:
         namespace = pathlib.Path(PROJECTED_NS_FILE).read_text() if projected else "default"
     try:
-        return client.CoreV1Api().create_namespaced_service(namespace=namespace,
-                                                            body=service_body,
-                                                            _request_timeout=timeout)
+        with client.ApiClient() as api_client:
+            api = client.CoreV1Api(api_client=api_client)
+            return api.create_namespaced_service(namespace=namespace,
+                                                 body=service_body,
+                                                 _request_timeout=timeout)
     except OpenApiException as e:
         log.error(f"Error:\n{e}")
 
@@ -200,9 +204,11 @@ def create_endpointslice(service_name: str, address: str, target_port: int, name
     if namespace is None:
         namespace = pathlib.Path(PROJECTED_NS_FILE).read_text() if projected else "default"
     try:
-        return client.DiscoveryV1Api().create_namespaced_endpoint_slice(namespace=namespace,
-                                                                        body=endpointslice_body,
-                                                                        _request_timeout=timeout)
+        with client.ApiClient() as api_client:
+            api = client.DiscoveryV1Api(api_client=api_client)
+            return api.create_namespaced_endpoint_slice(namespace=namespace,
+                                                        body=endpointslice_body,
+                                                        _request_timeout=timeout)
     except OpenApiException as e:
         log.error(f"Error:\n{e}")
 

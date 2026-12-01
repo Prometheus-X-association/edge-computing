@@ -105,49 +105,66 @@ def _collect_privacy_zone_labels(node: str | None = None, ip: str | None = None)
     """
     log.info(">>> Collect Privacy Zone labels...")
     if node is not None:
-        v1_node_list = client.CoreV1Api().list_node(field_selector=f'metadata.name={node}',
-                                                    label_selector=f'{LABEL_PTX_CONNECTOR_ENABLED}=true')
+        with client.ApiClient() as api_client:
+            api = client.CoreV1Api(api_client=api_client)
+            v1_node_list = api.list_node(field_selector=f'metadata.name={node}',
+                                         label_selector=f'{LABEL_PTX_CONNECTOR_ENABLED}=true')
         if len(v1_node_list.items) < 1:
             log.error(f"Node: {node} not found!")
             return []
         node_obj: client.V1Node = v1_node_list.items[0]
     elif ip is not None:
-        v1_node_list = client.CoreV1Api().list_node(label_selector=f'{LABEL_PTX_CONNECTOR_ENABLED}=true')
+        with client.ApiClient() as api_client:
+            api = client.CoreV1Api(api_client=api_client)
+            v1_node_list = api.list_node(label_selector=f'{LABEL_PTX_CONNECTOR_ENABLED}=true')
         log.debug(f"Received nodes:\n{dump_k8s_obj(v1_node_list.to_dict())}")
         node_obj: client.V1Node = [n for n in v1_node_list.items if
+                                   n.status and n.status.addresses and
                                    list(filter(lambda a: a.type == 'InternalIP' and a.address == ip,
                                                n.status.addresses))][0]
     else:
         log.error(f"Node[name: {node}, ip: {ip}] not found!")
         return []
     log.debug(f"Received node object: {json.dumps(node_obj.to_dict(), indent=4, default=str)}")
-    labels = [l for l, v in node_obj.metadata.labels.items() if l.startswith(LABEL_PTX_PRIVACY_ZONE) and v == 'true']
+    if node_obj.metadata and node_obj.metadata.labels:
+        labels = [l for l, v in node_obj.metadata.labels.items()
+                  if l.startswith(LABEL_PTX_PRIVACY_ZONE) and v == 'true']
+    else:
+        labels = []
     log.info(f"Extracted privacy zone labels: {labels}")
     return labels
 
 
 def _delete_service(name: str, namespace: str) -> client.V1Service:
     log.debug(f">>> Delete service[{name}]...")
-    return client.CoreV1Api().delete_namespaced_service(name=name, namespace=namespace)
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        return api.delete_namespaced_service(name=name, namespace=namespace)
 
 
 def _delete_middleware(name: str, namespace: str) -> object:
     log.debug(f">>> Delete middleware[{name}]...")
-    return client.CustomObjectsApi().delete_namespaced_custom_object(group="traefik.io",
-                                                                     version="v1alpha1",
-                                                                     namespace=namespace,
-                                                                     plural="middlewares",
-                                                                     name=name)
+    with client.ApiClient() as api_client:
+        api = client.CustomObjectsApi(api_client=api_client)
+        return api.delete_namespaced_custom_object(group="traefik.io",
+                                                   version="v1alpha1",
+                                                   namespace=namespace,
+                                                   plural="middlewares",
+                                                   name=name)
 
 
-def _delete_ingress(name: str, namespace: str) -> client.V1Status:
+def _delete_ingress(name: str, namespace: str) -> object:
     log.debug(f">>> Delete ingress[{name}]...")
-    return client.NetworkingV1Api().delete_namespaced_ingress(name=name, namespace=namespace)
+    with client.ApiClient() as api_client:
+        api = client.NetworkingV1Api(api_client=api_client)
+        return api.delete_namespaced_ingress(name=name, namespace=namespace)
 
 
-def _delete_endpointslice(name: str, namespace: str, ) -> client.V1Status:
+def _delete_endpointslice(name: str, namespace: str, ) -> object:
     log.debug(f">>> Delete endpointslice[{name}]...")
-    return client.DiscoveryV1Api().delete_namespaced_endpoint_slice(name=name, namespace=namespace)
+    with client.ApiClient() as api_client:
+        api = client.DiscoveryV1Api(api_client=api_client)
+        return api.delete_namespaced_endpoint_slice(name=name, namespace=namespace)
 
 
 def _create_headless_service(name: str, port: int, namespace: str, app: str | None = None) -> client.V1Service:
@@ -164,8 +181,8 @@ def _create_headless_service(name: str, port: int, namespace: str, app: str | No
         metadata=client.V1ObjectMeta(
             name=name,
             labels={
-                "app.kubernetes.io/name": app,
-                "app.kubernetes.io/managed-by": CONFIG['pod']
+                "app.kubernetes.io/name": str(app),
+                "app.kubernetes.io/managed-by": str(CONFIG['pod'])
             }
         ),
         spec=client.V1ServiceSpec(
@@ -181,7 +198,9 @@ def _create_headless_service(name: str, port: int, namespace: str, app: str | No
             ]
         )
     )
-    return client.CoreV1Api().create_namespaced_service(namespace=namespace, body=srv_body, field_manager=app)
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        return api.create_namespaced_service(namespace=namespace, body=srv_body, field_manager=app)
 
 
 def _create_cluster_service(name: str, port: int, namespace: str, selector: dict[str, str],
@@ -199,17 +218,17 @@ def _create_cluster_service(name: str, port: int, namespace: str, selector: dict
         metadata=client.V1ObjectMeta(
             name=name,
             labels={
-                "app.kubernetes.io/name": app,
-                "app.kubernetes.io/instance": name,
-                "app.kubernetes.io/managed-by": CONFIG['pod'],
-                "app.kubernetes.io/part-of": CONFIG['pod']
+                "app.kubernetes.io/name": str(app),
+                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/managed-by": str(CONFIG['pod']),
+                "app.kubernetes.io/part-of": str(CONFIG['pod'])
             },
             owner_references=[
                 client.V1OwnerReference(
                     api_version="v1",
                     kind="Pod",
-                    name=CONFIG['pod'],
-                    uid=uid,
+                    name=str(CONFIG['pod']),
+                    uid=str(uid),
                     block_owner_deletion=False,
                     controller=False
                 )
@@ -227,7 +246,9 @@ def _create_cluster_service(name: str, port: int, namespace: str, selector: dict
             ]
         )
     )
-    return client.CoreV1Api().create_namespaced_service(namespace=namespace, body=srv_body, field_manager=app)
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        return api.create_namespaced_service(namespace=namespace, body=srv_body, field_manager=app)
 
 
 def _create_cluster_middleware(name: str, namespace: str, app: str, strip_prefix: str,
@@ -235,7 +256,6 @@ def _create_cluster_middleware(name: str, namespace: str, app: str, strip_prefix
     """
 
     :param name:
-    :param port:
     :param namespace:
     :param app:
     :return:
@@ -272,20 +292,21 @@ def _create_cluster_middleware(name: str, namespace: str, app: str, strip_prefix
             }
         }
     }
-    return client.CustomObjectsApi().create_namespaced_custom_object(group="traefik.io",
-                                                                     version="v1alpha1",
-                                                                     namespace=namespace,
-                                                                     plural="middlewares",
-                                                                     body=middleware_body,
-                                                                     field_manager=app)
+    with client.ApiClient() as api_client:
+        api = client.CustomObjectsApi(api_client=api_client)
+        return api.create_namespaced_custom_object(group="traefik.io",
+                                                   version="v1alpha1",
+                                                   namespace=namespace,
+                                                   plural="middlewares",
+                                                   body=middleware_body,
+                                                   field_manager=app)
 
 
 def _create_cluster_ingress(name: str, namespace: str, app: str, middleware: str, prefix: str, secure: bool = True,
-                            uid: str | None = None) -> client.V1Service:
+                            uid: str | None = None) -> client.V1Ingress:
     """
 
     :param name:
-    :param port:
     :param namespace:
     :param app:
     :return:
@@ -295,17 +316,17 @@ def _create_cluster_ingress(name: str, namespace: str, app: str, middleware: str
         metadata=client.V1ObjectMeta(
             name=name,
             labels={
-                "app.kubernetes.io/name": app,
-                "app.kubernetes.io/instance": name,
-                "app.kubernetes.io/managed-by": CONFIG['pod'],
-                "app.kubernetes.io/part-of": CONFIG['pod']
+                "app.kubernetes.io/name": str(app),
+                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/managed-by": str(CONFIG['pod']),
+                "app.kubernetes.io/part-of": str(CONFIG['pod'])
             },
             owner_references=[
                 client.V1OwnerReference(
                     api_version="v1",
                     kind="Pod",
-                    name=CONFIG['pod'],
-                    uid=uid,
+                    name=str(CONFIG['pod']),
+                    uid=str(uid),
                     block_owner_deletion=False,
                     controller=False
                 )
@@ -329,7 +350,9 @@ def _create_cluster_ingress(name: str, namespace: str, app: str, middleware: str
                                         name=name,
                                         port=client.V1ServiceBackendPort(name=DEF_PORT_NAME)
                                     )))]))]))
-    return client.NetworkingV1Api().create_namespaced_ingress(namespace=namespace, body=ing_body, field_manager=app)
+    with client.ApiClient() as api_client:
+        api = client.NetworkingV1Api(api_client=api_client)
+        return api.create_namespaced_ingress(namespace=namespace, body=ing_body, field_manager=app)
 
 
 def _create_nodeport_endpointslice(service_name: str, address: str, target_port: int, namespace: str,
@@ -351,14 +374,16 @@ def _create_nodeport_endpointslice(service_name: str, address: str, target_port:
     eps_body = client.V1EndpointSlice(metadata=client.V1ObjectMeta(name=service_name,
                                                                    labels=labels),
                                       address_type="IPv4",
-                                      ports=[client.V1ServicePort(name=DEF_PORT_NAME,
-                                                                  app_protocol="http",
-                                                                  protocol="TCP",
-                                                                  port=target_port)],
+                                      ports=[client.DiscoveryV1EndpointPort(name=DEF_PORT_NAME,
+                                                                            app_protocol="http",
+                                                                            protocol="TCP",
+                                                                            port=target_port)],
                                       endpoints=[client.V1Endpoint(addresses=[address])])
-    return client.DiscoveryV1Api().create_namespaced_endpoint_slice(namespace=namespace,
-                                                                    body=eps_body,
-                                                                    field_manager=app)
+    with client.ApiClient() as api_client:
+        api = client.DiscoveryV1Api(api_client=api_client)
+        return api.create_namespaced_endpoint_slice(namespace=namespace,
+                                                    body=eps_body,
+                                                    field_manager=app)
 
 
 def _patch_pod_labels(pod: str, namespace: str, zones: list[str]) -> client.V1Pod:
@@ -377,10 +402,12 @@ def _patch_pod_labels(pod: str, namespace: str, zones: list[str]) -> client.V1Po
     labels[f"{LABEL_PTX_CONNECTOR}/id"] = f"pdc-{def_zone_id}"
     pod_patch = client.V1Pod(metadata=client.V1ObjectMeta(labels=labels))
     log.debug(f"Created pod patch:\n{dump_k8s_obj(pod_patch.to_dict())}")
-    pod = client.CoreV1Api().patch_namespaced_pod(name=pod,
-                                                  namespace=namespace,
-                                                  body=pod_patch,
-                                                  field_manager=CONFIG['app'])
+    with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client=api_client)
+        pod = api.patch_namespaced_pod(name=pod,
+                                       namespace=namespace,
+                                       body=pod_patch,
+                                       field_manager=str(CONFIG['app']))
     log.debug(f"Patched pod:\n{dump_k8s_obj(pod.to_dict())}")
     return pod
 
@@ -421,7 +448,7 @@ def create_headless_pdc_services(port: int, ip: str, namespace: str, app: str | 
                 if e.reason == 'Conflict' and force:
                     log.warning(f"Service[{srv_name}] already exists. Recreate resources...")
                     del_eps = _delete_endpointslice(name=srv_name, namespace=namespace)
-                    log.info(f"Endpointslice[{srv_name}] deleted with status: {del_eps.status}")
+                    log.info(f"Endpointslice[{srv_name}] deleted with status: {getattr(del_eps, "status", None)}")
                     del_srv = _delete_service(name=srv_name, namespace=namespace)
                     log.info(f"Service[{srv_name}] deleted with status: {del_srv.status}")
                     srv = _create_headless_service(name=srv_name, port=port, namespace=namespace, app=app)
@@ -461,7 +488,7 @@ def create_clusterip_pdc_services(node: str, pod: str, namespace: str, port: int
                 selector['app.kubernetes.io/version'] = str(CONFIG['version'])
             if zone:
                 selector[f"{LABEL_PTX_CONNECTOR}/id"] = f"pdc-{zone_id}"
-            uid = patched_pod.metadata.uid if patched_pod else None
+            uid = patched_pod.metadata.uid if patched_pod and patched_pod.metadata else None
             try:
                 srv = _create_cluster_service(name=srv_name, port=port, namespace=namespace, app=app,
                                               selector=selector, uid=uid)
@@ -492,7 +519,7 @@ def create_clusterip_pdc_services(node: str, pod: str, namespace: str, port: int
                     log.debug(f"Recreated middleware:\n{pprint.pformat(mwr, indent=4)}")
                 else:
                     raise
-            secure = True if CONFIG['secure'].lower() == "true" else False
+            secure = True if str(CONFIG['secure']).lower() == "true" else False
             try:
                 ing = _create_cluster_ingress(name=srv_name, namespace=namespace, app=app, middleware=mwr_name,
                                               prefix=strip_prefix, secure=secure, uid=uid)

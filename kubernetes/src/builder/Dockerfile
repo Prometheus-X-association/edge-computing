@@ -1,8 +1,10 @@
-FROM python:3.14-alpine
+FROM python:3.15-alpine
 LABEL maintainer="czentye@tmit.bme.hu"
 WORKDIR /usr/src/builder
-RUN apk add --no-cache skopeo~=1.20.1
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN apk add --no-cache --repository=https://dl-cdn.alpinelinux.org/alpine/edge/community skopeo~=1.24.1
 COPY requirements.txt .
 RUN python3 -m pip install --no-cache-dir -U -r requirements.txt
 COPY ./app ./app

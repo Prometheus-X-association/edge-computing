@@ -1,8 +1,7 @@
-python-benedict[toml]
+python-benedict[toml]~=0.41.0
 requests~=2.34.2
 requests-toolbelt~=1.0.0
 urllib3
 certifi
-kubernetes~=36.0.3
+kubernetes~=37.0.3
 PyYAML~=6.0.3
-pytest~=9.1.1
