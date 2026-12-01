@@ -100,6 +100,8 @@ connector:
     requests:
       cpu: 500m
       memory: 250Mi
+  # healthEndpoint is the path part of the connector's liveness URL
+  healthEndpoint: /health
 
 # mongodb contains MongoDB related settings within the connector deployment
 mongodb:
@@ -152,15 +154,15 @@ controller:
   image: controller
   # version explicitly defines the image tag (default: appVersion defined in chart)
   version: null
-  # port on which the controller listens
-  port: 8080
-  # healthEndpoint is the path part of the controller's liveness URL
-  healthEndpoint: /healthz
   # resources reflects the requested amount of compute resources
   resources:
     requests:
       cpu: 1000m
       memory: 200Mi
+  # healthEndpoint is the path part of the controller's liveness URL
+  healthEndpoint: /healthz
+  # port on which the controller's health check responses
+  healthPort: 8080
 
 # scheduler contains scheduler related settings
 scheduler:
@@ -181,6 +183,10 @@ scheduler:
     requests:
       cpu: 1000m
       memory: 200Mi
+  # healthEndpoint is the path part of the controller's liveness URL
+  healthEndpoint: null
+  # port on which the scheduler's health check responses
+  healthPort: 8080
 
 # restapi contains REST-API related settings
 restapi:
@@ -202,13 +208,13 @@ restapi:
     htpasswdUser: null
   # prefix is used as the root URL for endpoints
   prefix: /ptx-edge/api/v1
-  # healthEndpoint is the path part of the restapi's liveness URL
-  healthEndpoint: /health
   # resources reflects the requested amount of compute resources
   resources:
     requests:
       cpu: 1000m
       memory: 300Mi
+  # healthEndpoint is the path part of the restapi's liveness URL
+  healthEndpoint: /health
 
 ########################################################################################################################
 

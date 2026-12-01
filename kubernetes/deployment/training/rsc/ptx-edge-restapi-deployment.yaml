@@ -131,9 +131,13 @@ spec:
           livenessProbe:
             httpGet:
               port: ${API_PORT}
-              path: /${PREFIX}/health
+              path: /health
+              scheme: HTTP
             initialDelaySeconds: 30
             periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
       restartPolicy: Always
 ---
 apiVersion: v1

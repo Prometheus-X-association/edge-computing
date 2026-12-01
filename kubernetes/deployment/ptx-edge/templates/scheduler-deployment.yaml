@@ -37,4 +37,16 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- if .Values.scheduler.healthEndpoint }}
+          livenessProbe:
+            httpGet:
+              port: {{ .Values.scheduler.port | int }}
+              path: {{ printf "/%s" (include "edge.joinPath" (list .Values.scheduler.healthEndpoint)) }}
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          {{- end }}
       restartPolicy: Always

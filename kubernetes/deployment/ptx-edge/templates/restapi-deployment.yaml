@@ -49,14 +49,16 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{/*{{- if .Values.restapi.healthEndpoint }}*/}}
-          {{/*livenessProbe:*/}}
-          {{/*  httpGet:*/}}
-          {{/*    port: {{ .Values.restapi.port | int }}*/}}
-          {{/*    path: {{ .Values.restapi.healthEndpoint }}*/}}
-          {{/*    host: 127.0.0.1*/}}
-          {{/*    scheme: HTTP*/}}
-          {{/*  initialDelaySeconds: 30*/}}
-          {{/*  periodSeconds: 30*/}}
-          {{/*{{- end }}*/}}
+          {{- if .Values.restapi.healthEndpoint }}
+          livenessProbe:
+            httpGet:
+              port: {{ .Values.restapi.port | int }}
+              path: {{ printf "/%s" (include "edge.joinPath" (list .Values.restapi.healthEndpoint)) }}
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          {{- end }}
       restartPolicy: Always

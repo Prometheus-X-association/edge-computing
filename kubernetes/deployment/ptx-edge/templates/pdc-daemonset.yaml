@@ -99,6 +99,18 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.labels['default.privacy-zone.dataspace.ptx.org/id']
+          {{- if .Values.connector.healthEndpoint }}
+          livenessProbe:
+            httpGet:
+              port: {{ .Values.connector.port | int }}
+              path: {{ printf "/%s" (include "edge.joinPath" (list .Values.connector.healthEndpoint)) }}
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          {{- end }}
       volumes:
         - name: env-template
           configMap:

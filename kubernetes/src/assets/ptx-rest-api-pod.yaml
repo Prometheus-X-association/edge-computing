@@ -101,6 +101,12 @@ spec:
       volumeMounts:
         - name: src
           mountPath: /usr/src/api/app
+      #livenessProbe:
+      #  httpGet:
+      #    port: 8080
+      #    path: /health
+      #  initialDelaySeconds: 10
+      #  periodSeconds: 10
   volumes:
     - name: src
       hostPath:

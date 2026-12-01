@@ -56,6 +56,8 @@ local-setup :: export USE_SANDBOX=true
 local-setup :: export USE_NGROK=false
 local-setup :: | 0-build 1-init 2-viewer 3-edge start-datasource-api 4-demo
 
+edge-setup :: | 0-build 1-init 3-edge
+
 ########################################################################################################################
 
 stop-demo ::

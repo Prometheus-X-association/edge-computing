@@ -65,7 +65,11 @@ spec:
             httpGet:
               port: {{ .Values.controller.port | int }}
               path: {{ printf "/%s" (include "edge.joinPath" (list .Values.controller.healthEndpoint)) }}
+              scheme: HTTP
             initialDelaySeconds: 30
             periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
           {{- end }}
       restartPolicy: Always

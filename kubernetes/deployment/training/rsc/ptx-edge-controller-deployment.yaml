@@ -134,7 +134,7 @@ spec:
           image: ${REGISTRY}:${REGISTRY_PORT}/${CONTROL_IMG}
           imagePullPolicy: IfNotPresent
           command: [ "kopf", "run", "--standalone", "--verbose",
-                     "--namespace=${PTX}", "--liveness=http://0.0.0.0:8080/healthz",
+                     "--namespace=${PTX}", "--liveness=http://0.0.0.0:${CNTR_PORT}/${CNTR_LIVE_PATH}",
                      "app/controller.py" ]
           env:
             - name: CFG_LOCALREGISTRY_PATH
@@ -165,7 +165,11 @@ spec:
             httpGet:
               port: ${CNTR_PORT}
               path: /${CNTR_LIVE_PATH}
+              scheme: HTTP
             initialDelaySeconds: 30
             periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
       restartPolicy: Always
 ---

@@ -269,6 +269,9 @@
               }
             }
           }
+        },
+        "healthEndpoint": {
+          "type": "string"
         }
       }
     },
@@ -386,8 +389,7 @@
       "type": "object",
       "required": [
         "name",
-        "image",
-        "port"
+        "image"
       ],
       "properties": {
         "name": {
@@ -411,16 +413,6 @@
             "null"
           ]
         },
-        "port": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 65535,
-          "default": 8080
-        },
-        "healthEndpoint": {
-          "type": "string",
-          "default": "/healthz"
-        },
         "resources": {
           "type": "object",
           "properties": {
@@ -438,6 +430,14 @@
               }
             }
           }
+        },
+        "healthEndpoint": {
+          "type": "string"
+        },
+        "healthPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         }
       }
     },
@@ -500,6 +500,14 @@
               }
             }
           }
+        },
+        "healthEndpoint": {
+          "type": "string"
+        },
+        "healthPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
         }
       }
     },

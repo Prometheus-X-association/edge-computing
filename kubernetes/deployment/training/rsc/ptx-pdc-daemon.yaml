@@ -90,6 +90,16 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.labels['default.privacy-zone.dataspace.ptx.org/id']
+          livenessProbe:
+            httpGet:
+              port: ${PDC_PORT}
+              path: /health
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
       volumes:
         - name: env-template
           configMap:
