@@ -78,7 +78,7 @@ async def load_operator_config(settings: kopf.OperatorSettings,
                                                                             key='last-handled-configuration')
     settings.persistence.finalizer = f"{PEW.group}/ewt-finalizer"  # Specify own finalizer
     settings.posting.loggers = False  # No auto-creating events from logs
-    logging.getLogger('aiohttp.access').addFilter(ExcludeProbesFilter())  # Disable access logging
+    logging.getLogger('aiohttp.access').addFilter(ExcludeProbesFilter())  # Disable access/health logging
     logging.getLogger('kubernetes.aio.client.rest').setLevel(logging.WARNING)  # Disable k8s client dump logs
 
 

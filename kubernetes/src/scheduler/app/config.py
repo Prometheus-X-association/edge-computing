@@ -93,3 +93,4 @@ async def load_operator_config(settings: kopf.OperatorSettings,
     settings.posting.loggers = False  # No auto-creating events from logs
     logging.getLogger('kubernetes.client.rest').setLevel(logging.WARNING)  # Disable k8s client dump logs
     logging.getLogger('urllib3.connectionpool').setLevel(logging.WARNING)  # Disable k8s client dump logs
+    logging.getLogger('aiohttp.access').addFilter(ExcludeProbesFilter())  # Disable access/health logging
