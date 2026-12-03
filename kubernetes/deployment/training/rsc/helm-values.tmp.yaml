@@ -100,8 +100,8 @@ scheduler:
     requests:
       cpu: 1000m
       memory: 200Mi
-  healthEndpoint: /${SCHEDULER_LIVE_PATH}
   healthPort: ${SCHEDULER_PORT}
+  healthEndpoint: /${SCHEDULER_LIVE_PATH}
 
 restapi:
   name: ${REST_API}
