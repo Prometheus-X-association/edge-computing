@@ -1,3 +1,6 @@
+kopf[uvloop]~=1.45.2
 kubernetes~=37.0.3
+pydantic~=2.14.4
+python-benedict[toml]~=0.41.0
 networkx~=3.7.0
 bitmath~=2.1.1

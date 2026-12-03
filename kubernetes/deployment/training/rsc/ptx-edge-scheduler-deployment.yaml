@@ -20,12 +20,15 @@ metadata:
     env: ${ENV}
     tier: edge
 rules:
-  - apiGroups: [ "", ]
-    resources: [ "pods" ]
-    verbs: [ "watch", "list" ]
-  - apiGroups: [ "", ]
-    resources: [ "bindings", "events" ]
-    verbs: [ "create" ]
+  - apiGroups: [ "" ]
+    resources: [ events ]
+    verbs: [ create ]
+  - apiGroups: [ "" ]
+    resources: [ pods ]
+    verbs: [ watch, list ]
+  - apiGroups: [ "" ]
+    resources: [ bindings ]
+    verbs: [ create ]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -54,9 +57,15 @@ metadata:
     env: ${ENV}
     tier: edge
 rules:
+  - apiGroups: [ apiextensions.k8s.io ]
+    resources: [ customresourcedefinitions ]
+    verbs: [ list, watch ]
   - apiGroups: [ "" ]
-    resources: [ "nodes" ]
-    verbs: [ "list" ]
+    resources: [ namespaces ]
+    verbs: [ list, watch ]
+  - apiGroups: [ "" ]
+    resources: [ nodes ]
+    verbs: [ list, watch ]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -103,11 +112,27 @@ spec:
         - name: ${SCHEDULER}
           image: ${REGISTRY}:${REGISTRY_PORT}/${SCHED_IMG}
           imagePullPolicy: IfNotPresent
-          command: [ "python3", "-m", "app", "-v" ]
+          command: [ "kopf", "run", "--standalone", "--verbose",
+                     "--namespace=${PTX}", "--liveness=http://0.0.0.0:${SCHEDULER_PORT}/${SCHEDULER_LIVE_PATH}",
+                     "app/scheduler.py" ]
           env:
             - name: METHOD
               value: ${SCHEDULER_METHOD}
             - name: SCHEDULER
               value: ${SCHEDULER_REF}
+          ports:
+            - name: api-port
+              containerPort: ${SCHEDULER_PORT}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              port: ${SCHEDULER_PORT}
+              path: /${SCHEDULER_LIVE_PATH}
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
       restartPolicy: Always
 ---

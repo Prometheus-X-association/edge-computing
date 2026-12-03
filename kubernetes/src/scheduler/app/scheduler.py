@@ -12,173 +12,145 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import argparse
-import enum
-import importlib
-import logging
-import os
-import pathlib
-import signal
-import sys
+import asyncio
+import json
 import typing
 
-from kubernetes import client, watch
+import kopf
+from kubernetes import client
 
-from app import __version__
-from app.config import CONFIG, DEF_SCHEDULER_METHOD, DEF_SCHEDULER_NAME, setup_config, param_parser
-from app.convert import convert_topo_to_nx, convert_pod_to_nx
-from app.k8s import assign_pod_to_node, raise_failed_k8s_scheduling_event
-from app.logger import setup_logging
-from app.utils import nx_graph_to_str
-
-log = logging.getLogger(__name__)
+from config import load_k8s_config, load_operator_config
+from strategy import SchedulerStrategy
+from utils.convert import convert_topo_to_nx, convert_pod_to_nx
+from utils.helpers import nx_graph_to_str
+from utils.k8s import assign_pod_to_node
 
 
-def signal_handler(signum, frame):
-    print("\nCaught termination signal! Stop scheduler...")
-    sys.exit(0)
+########################################################################################################################
+
+@kopf.on.startup(errors=kopf.ErrorsMode.PERMANENT)
+async def setup(settings: kopf.OperatorSettings,
+                memo: kopf.Memo,
+                logger: kopf.Logger,
+                **_: typing.Any) -> None:
+    await asyncio.gather(
+        load_k8s_config(logger=logger),
+        load_operator_config(settings=settings, memo=memo, logger=logger)
+    )
 
 
-signal.signal(signal.SIGTERM, signal_handler)
+########################################################################################################################
 
-
-class SchedulerStrategy(enum.Enum):
-    RANDOM = "app.method.rnd_scheduler.do_random_pod_schedule"
-    GENETIC = "app.method.ga_scheduler.do_ga_pod_schedule"
-
-    def get_algorithm(self):
-        try:
-            _module, _algorithm = self.value.rsplit('.', maxsplit=1)
-            return getattr(importlib.import_module(_module), _algorithm)
-        except AttributeError:
-            raise NotImplementedError("Unknown scheduler algorithm!")
-
-
-def schedule_pod(pod: client.V1Pod, params: dict[str, typing.Any]) -> str:
+@kopf.index(group='', version='v1', plural='nodes',
+            when=lambda body, **_: body['spec'].get('unschedulable', 'False') != 'True')
+async def nodes(name: str,
+                body: kopf.Body,
+                status: kopf.Status,
+                **_: typing.Any) -> dict[str, client.V1Node] | None:
     """
-
-    :param pod:
-    :param params:
-    :return:
+    index: node_name: [V1Node]
     """
-    log.info(f"Scheduling pod[{pod.metadata.name}] in namespace: {CONFIG['namespace']} with method: {CONFIG['method']}")
-    topo_nx = convert_topo_to_nx(ns=pod.metadata.namespace)
-    log.info(f"Collected topology info: {topo_nx}")
-    log.debug(f"{topo_nx.name}:\n{nx_graph_to_str(topo_nx)}")
+    if (status := client.V1NodeStatus.model_validate(status)) and status.conditions:
+        for condition in status.conditions:
+            if condition.type == 'Ready' and condition.status == 'True':
+                return {name: client.V1Node.model_validate(body, extra='allow')}
+    return None
+
+
+@kopf.index(group='', version='v1', plural='pods', field='spec.nodeName', value=kopf.PRESENT)
+async def pods(body: kopf.Body,
+               status: kopf.Status,
+               **_: typing.Any) -> dict[str, client.V1Pod] | None:
+    """
+    index: node_name: [V1Pod, V1Pod, ...]
+    """
+    if (status := client.V1PodStatus.model_validate(status)) and status.conditions:
+        if status.phase == 'Running':
+            pod = client.V1Pod.model_validate(body)
+            if pod.spec and pod.spec.node_name:
+                return {pod.spec.node_name: pod}
+    return None
+
+
+########################################################################################################################
+
+
+@kopf.on.event(group='', version='v1', plural='pods', field='status.phase', value='Pending',
+               when=lambda spec, memo, **_: spec.get('schedulerName') == memo.CONFIG['scheduler'],
+               id="scheduler")
+async def schedule_pending_worker(event: kopf.RawEvent,
+                                  memo: kopf.Memo,
+                                  nodes: kopf.Index,
+                                  pods: kopf.Index,
+                                  logger: kopf.Logger,
+                                  **_: typing.Any) -> None:
+    pod = client.V1Pod.model_validate(event['object'], extra='allow')
+    logger.debug(f"Received event: {event['type']} {pod.kind}[{pod.metadata.name}] --> "
+                 f"{pod.status.phase} on node: {pod.spec.node_name}")
+    if event['type'] != 'ADDED':
+        return
+    logger.debug("=" * 100)
+    logger.info(f"Pod[{pod.metadata.name}] in namespace[{pod.metadata.namespace}] "
+                f"with scheduler[{pod.spec.scheduler_name if pod.spec else None}] detected!")
+    ####
+    logger.info(f"Scheduling pod[{pod.metadata.name}] with method: {memo.CONFIG['method']}")
+    topo_nx = await convert_topo_to_nx(nodes=nodes, pods=pods)
+    logger.info(f"Collected topology info: {topo_nx}")
+    logger.debug(f"{topo_nx.name}:\n{nx_graph_to_str(topo_nx)}")
     pod_nx = convert_pod_to_nx(pod=pod)
-    log.info(f"Collected Pod info: {pod_nx}")
-    log.debug(f"{pod_nx.name}:\n{nx_graph_to_str(pod_nx)}")
+    logger.info(f"Collected Pod info: {pod_nx}")
+    logger.debug(f"{pod_nx.name}:\n{nx_graph_to_str(pod_nx)}")
     try:
-        method = SchedulerStrategy[CONFIG['method'].upper()]
-        scheduler_algorithm = method.get_algorithm()
-    except KeyError:
-        log.error(f"Unknown scheduler method: {CONFIG['method']}")
-        sys.exit(os.EX_USAGE)
-    log.info(f"Initiate node selection: {method}")
-    log.debug(f"Used parameters: {params}")
-    node_id = scheduler_algorithm(topo=topo_nx, pod=pod_nx, **params)
+        method = SchedulerStrategy.StrategyAlgorithm(memo.CONFIG['method'])
+        scheduler_algorithm = SchedulerStrategy().get_algorithm(method)
+        alg_params = memo.CONFIG['params'].get(method.value, {})
+    except KeyError as ex:
+        kopf.exception(event['object'],
+                       reason="Exception",
+                       message=f"Unknown scheduler method: {memo.CONFIG['method']} by value: ",
+                       exc=ex)
+        raise kopf.PermanentError(f"Unknown scheduler method: {memo.CONFIG['method']}") from ex
+    logger.info(f"Initiate node selection with strategy: {method}")
+    logger.debug(f"Used parameters: {alg_params}")
+    node_id = scheduler_algorithm(topo=topo_nx, pod=pod_nx, **alg_params)
     if node_id is None:
-        log.error(f"No feasible node is found by strategy: {method.name}!")
-        if CONFIG.get('fallback'):
-            log.info(f"Falling back to {CONFIG['fallback']}!")
+        logger.error(f"No feasible node is found by scheduling strategy: {method.name}!")
+        if memo.CONFIG.get('fallback'):
+            logger.info(f"Falling back to {memo.CONFIG['fallback']}!")
             try:
-                fallback_method = SchedulerStrategy[CONFIG['fallback'].upper()]
-                fallback_algorithm = fallback_method.get_algorithm()
-            except KeyError:
-                log.error(f"Unknown scheduler method: {CONFIG['fallback']}")
-                sys.exit(os.EX_USAGE)
-            log.info(f"Initiate node selection: {fallback_method}")
-            fallback_params = param_parser(method=CONFIG['fallback'])
-            log.debug(f"Used parameters: {fallback_params}")
-            node_id = fallback_algorithm(topo=topo_nx, pod=pod_nx, **fallback_params)
+                method = SchedulerStrategy.StrategyAlgorithm(memo.CONFIG['fallback'])
+                scheduler_algorithm = SchedulerStrategy().get_algorithm(method)
+                alg_params = memo.CONFIG['params'].get(method.value, {})
+            except KeyError as ex:
+                kopf.exception(event['object'],
+                               reason="Exception",
+                               message=f"Unknown scheduler method: {memo.CONFIG['method']} by value:",
+                               exc=ex)
+                raise kopf.PermanentError(f"Unknown scheduler method: {memo.CONFIG['fallback']}") from ex
+            logger.info(f"Initiate node selection for strategy: {method}")
+            logger.debug(f"Used parameters: {alg_params}")
+            node_id = scheduler_algorithm(topo=topo_nx, pod=pod_nx, **alg_params)
             if node_id is None:
-                log.error(f"No feasible node is found by strategy: {fallback_method}!")
-    if node_id is None:
-        raise_failed_k8s_scheduling_event(pod=pod,
-                                          ns=CONFIG['namespace'],
-                                          scheduler=CONFIG['scheduler'],
-                                          method=CONFIG['method'],
-                                          msg=f"0/{len(topo_nx)} nodes match Pod's node affinity/selector.")
-        return "Failed"
+                logger.error(f"No feasible node is found by fallback strategy: {method}!")
+        if node_id is None:
+            kopf.event(event['object'],
+                       type="Error",
+                       reason="NoResultFound",
+                       message=f"No feasible node is found by fallback strategy: {method}!")
+        return
     selected_node_name = str(topo_nx.nodes[node_id]["metadata"]["name"])
-    log.info(f"Selected node name: {selected_node_name}")
+    logger.info(f"Selected node name: {selected_node_name}")
     # TODO - wait for all PVC to be bounded before pod assignment
-    ret = assign_pod_to_node(pod=pod,
-                             ns=CONFIG['namespace'],
-                             node_meta=topo_nx.nodes[node_id]['metadata'],
-                             scheduler=CONFIG['scheduler'],
-                             method=CONFIG['method'])
-    return "Success" if ret is not None else "Failed"
-
-
-def serve_forever(params: dict[str, typing.Any]):
-    """
-
-    :param params:
-    :return:
-    """
-    log.info(f"Scheduler[{CONFIG['scheduler']}] is listening on namespace: {CONFIG['namespace']}")
-    while True:
-        watcher = watch.Watch()
-        log.debug("Waiting for events...")
-        try:
-            for event in watcher.stream(client.CoreV1Api().list_namespaced_pod,
-                                        namespace=CONFIG['namespace'],
-                                        field_selector=f"spec.schedulerName={CONFIG['scheduler']},"
-                                                       "status.phase=Pending"):
-                _type, _pod = event['type'], event['object']
-                _name = _pod.metadata.name
-                log.debug(f"Received event: {_pod.kind}[{_name}] {_type} --> "
-                          f"{_pod.status.phase} on node: {_pod.spec.node_name}")
-                if _type != 'ADDED':
-                    continue
-                log.info(f"{_type} pod[{_name}] in namespace[{CONFIG['namespace']}] "
-                         f"with scheduler[{CONFIG['scheduler']}] detected!")
-                result = schedule_pod(pod=_pod, params=params)
-                log.debug(f"Received scheduling result: {result}")
-        except KeyboardInterrupt:
-            log.info("KeyboardInterrupt received. Stopping scheduler...")
-            break
-        except client.ApiException as e:
-            log.debug(f"API exception received:\n{e}")
-            if e.status == 410:
-                log.debug("Restart watcher....")
-                continue
-            else:
-                break
-        finally:
-            watcher.stop()
-            log.debug("Stop watching for pod scheduling events")
-
-
-def main():
-    ################# Parse parameters
-    parser = argparse.ArgumentParser(prog=pathlib.Path(__file__).name, description="PTX-edge custom scheduler")
-    parser.add_argument("-m", "--method", type=str, default=DEF_SCHEDULER_METHOD,
-                        help=f"Applied scheduling method (def: {DEF_SCHEDULER_METHOD})")
-    parser.add_argument("-n", "--namespace", type=str, required=False,
-                        help="Watched worker namespace (def: from kube cfg/envvar)")
-    parser.add_argument("-s", "--scheduler", type=str, required=False, default=DEF_SCHEDULER_NAME,
-                        help=f"Scheduler name referenced by worker pods (def: {DEF_SCHEDULER_NAME})")
-    parser.add_argument("-p", "--parameters", type=str, required=False,
-                        help="Comma-separated additional parameters for scheduling algorithm")
-    parser.add_argument("-v", "--verbose", action='count', default=0, required=False,
-                        help="Increase verbosity")
-    parser.add_argument("-V", "--version", action='version', version=f"{parser.description} v{__version__}")
-    args = parser.parse_args()
-    ################# Setup configuration
-    setup_logging(verbosity=args.verbose)
-    setup_config(params=vars(args))
-    params = param_parser(method=args.method if args.method else CONFIG['method'], params=args.parameters)
-    log.debug(f"Parsed params: {params}")
-    ################# Handle scheduling events
     try:
-        serve_forever(params=params)
-    except Exception as e:
-        log.error(f"Unexpected error received:\n{e}")
-        log.exception(e)
-        sys.exit(os.EX_SOFTWARE)
-
-
-if __name__ == '__main__':
-    main()
+        status = assign_pod_to_node(pod=pod, node_meta=topo_nx.nodes[node_id]['metadata'])
+        kopf.info(event["object"],
+                  reason="Scheduled",
+                  message=f"Successfully assigned {pod.metadata.namespace}/{pod.metadata.name} to {node_id} "
+                          f"by scheduler: {memo.CONFIG['scheduler']}[{method}]")
+        logger.debug(f"Received response:\n{status.to_str()}")
+        logger.info(f"Scheduling result on node: {node_id} --> {status.status}")
+    except client.ApiException as ex:
+        kopf.exception(event['object'], reason=ex.reason, message=json.loads(str(ex.body)).get("message"), exc=ex)
+        logger.error(f"Error received:\n{ex}")
+    ###
+    logger.debug("=" * 100)

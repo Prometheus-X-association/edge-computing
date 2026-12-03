@@ -183,11 +183,14 @@ REST_API="rest-api"
 API_PORT=8080
 PREFIX="${PTX}/api/v1"
 API_CRED_NAME="api-basic-auth"
+API_LIVE_PATH="healthz"
 
 # Scheduler
 SCHEDULER="scheduler"
 SCHEDULER_METHOD="genetic"
 SCHEDULER_REF="${PTX}-${SCHEDULER}"
+SCHEDULER_PORT=8080
+SCHEDULER_LIVE_PATH="healthz"
 
 # Controller
 CONTROLLER="controller"

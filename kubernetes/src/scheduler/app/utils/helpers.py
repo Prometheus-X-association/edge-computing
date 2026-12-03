@@ -40,14 +40,14 @@ def nx_graph_to_str(obj: nx.Graph) -> str:
             f"{json.dumps(dict(obj.adjacency()), indent=4, sort_keys=False) if obj.edges() else ''}")
 
 
-def str2bool(s: str | bool) -> bool:
-    return str(s).lower() in ('true', 'yes', 'on', '1')
+def str2bool(s: str | bool | None) -> bool:
+    return str(s).lower() in ('true', 'yes', 'on', '1') if s else False
 
 
-def cpu2int(s: str) -> int:
+def cpu2int(s: str | int | float) -> int:
     if not s:
         return 0
-    elif s.isnumeric():
+    elif isinstance(s, (int, float)) or s.isnumeric():
         return int(s)
     elif '.' in s:
         return int(float(s) * 1e3)
@@ -57,9 +57,9 @@ def cpu2int(s: str) -> int:
         raise ValueError(f"Invalid cpu format: {s}")
 
 
-def bits2int(s: str) -> int:
-    return round(bitmath.parse_string(f"{s}B").to_KiB().value) if s else 0
+def bits2int(s: str | int | float) -> int:
+    return round(bitmath.parse_string(f"{s}B").to_KiB().value) if s else int(s) if isinstance(s, (int, float)) else 0
 
 
-def none2str(s: str) -> str:
+def none2str(s: str | None) -> str:
     return s if s else ""

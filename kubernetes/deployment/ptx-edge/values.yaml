@@ -184,7 +184,7 @@ scheduler:
       cpu: 1000m
       memory: 200Mi
   # healthEndpoint is the path part of the controller's liveness URL
-  healthEndpoint: null
+  healthEndpoint: /healthz
   # port on which the scheduler's health check responses
   healthPort: 8080
 
@@ -214,7 +214,7 @@ restapi:
       cpu: 1000m
       memory: 300Mi
   # healthEndpoint is the path part of the restapi's liveness URL
-  healthEndpoint: /health
+  healthEndpoint: /healthz
 
 ########################################################################################################################
 

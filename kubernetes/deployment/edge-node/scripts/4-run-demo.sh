@@ -25,9 +25,9 @@ if [ "${LOCAL_SETUP}" = "true" ]; then
 fi
 
 _REST_API_URL="https://${CLUSTER_HOST}/${PREFIX}"
-log ">>> Validating rest-api availability on ${_REST_API_URL}/health"
+log ">>> Validating rest-api availability on ${_REST_API_URL}/healthz"
 curl -fSsL --location-trusted --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" -o /dev/null \
-                                                                            "https://${CLUSTER_HOST}/${PREFIX}/health"
+                                                                            "https://${CLUSTER_HOST}/${PREFIX}/healthz"
 echo -e "Validation successful!\n"
 
 function deploy_dva_worker(){

@@ -7,7 +7,7 @@ info:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
   version: 1.0.0
-  x-creation-date: '2026-11-30T20:19:38'
+  x-creation-date: '2026-12-03T14:15:26'
 paths:
   /version:
     get:
@@ -23,13 +23,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VersionsResponse'
-  /health:
+  /healthz:
     get:
       tags:
       - Internal
       summary: Status endpoint
       description: For health check purposes
-      operationId: health_health_get
+      operationId: health_healthz_get
       responses:
         '200':
           description: Successful Response
@@ -41,7 +41,7 @@ paths:
       - Internal
       summary: Status endpoint
       description: For health check purposes
-      operationId: health_health_head
+      operationId: health_healthz_head
       responses:
         '200':
           description: Successful Response

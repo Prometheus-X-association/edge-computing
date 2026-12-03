@@ -24,10 +24,13 @@ spec:
           image: {{ include "edge.imageRef" (list . "scheduler") | quote }}
           imagePullPolicy: IfNotPresent
           command:
-            - python3
-            - -m
-            - app
-            - -v
+            - kopf
+            - run
+            - --standalone
+            - --verbose
+            - --namespace={{ .Release.Namespace }}
+            - --liveness={{ printf "http://0.0.0.0:%s%s" (toString .Values.scheduler.healthPort) .Values.scheduler.healthEndpoint }}
+            - app/scheduler.py
           env:
             - name: METHOD
               value: {{ .Values.scheduler.method }}
@@ -38,9 +41,13 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           {{- if .Values.scheduler.healthEndpoint }}
+          ports:
+            - name: api-port
+              containerPort: {{ .Values.scheduler.healthPort | int }}
+              protocol: TCP
           livenessProbe:
             httpGet:
-              port: {{ .Values.scheduler.port | int }}
+              port: {{ .Values.scheduler.healthPort | int }}
               path: {{ printf "/%s" (include "edge.joinPath" (list .Values.scheduler.healthEndpoint)) }}
               scheme: HTTP
             initialDelaySeconds: 30

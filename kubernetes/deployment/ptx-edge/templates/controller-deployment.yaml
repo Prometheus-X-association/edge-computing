@@ -29,7 +29,7 @@ spec:
             - --standalone
             - --verbose
             - --namespace={{ .Release.Namespace }}
-            - --liveness={{ printf "http://0.0.0.0:%s%s" (toString .Values.controller.port) .Values.controller.healthEndpoint }}
+            - --liveness={{ printf "http://0.0.0.0:%s%s" (toString .Values.controller.healthPort) .Values.controller.healthEndpoint }}
             - app/controller.py
           env:
             - name: CFG_LOCALREGISTRY_PATH
@@ -52,18 +52,18 @@ spec:
               value: "{{ .Values.connector.credential.secretName }}"
             - name: CFG_INGRESS_CREDENTIAL
               value: "{{ .Values.restapi.credential.secretName }}"
-          ports:
-            - name: api-port
-              containerPort: {{ .Values.controller.port | int }}
-              protocol: TCP
           {{- with .Values.controller.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           {{- if .Values.controller.healthEndpoint }}
+          ports:
+            - name: api-port
+              containerPort: {{ .Values.controller.healthPort | int }}
+              protocol: TCP
           livenessProbe:
             httpGet:
-              port: {{ .Values.controller.port | int }}
+              port: {{ .Values.controller.healthPort | int }}
               path: {{ printf "/%s" (include "edge.joinPath" (list .Values.controller.healthEndpoint)) }}
               scheme: HTTP
             initialDelaySeconds: 30

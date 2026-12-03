@@ -11,15 +11,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import copy
+import itertools
 import logging
 import pathlib
 import typing
 
+import kopf
 import networkx as nx
 from kubernetes import client
 
-from app.k8s import get_available_nodes, get_pods_by_node
-from app.utils import str2bool, cpu2int, bits2int, none2str
+from utils.helpers import str2bool, cpu2int, bits2int, none2str
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def __create_pod_data(pod: client.V1Pod) -> dict[str, typing.Any]:
     :return:
     """
     pod_data: dict[str, typing.Any] = {
-        'priority': int(pod.spec.priority),
+        'priority': int(pod.spec.priority) if pod.spec and pod.spec.priority else None,
         'demand': {
             'cpu': sum(cpu2int(c.resources.requests.get('cpu', 0))
                        for c in pod.spec.containers if c.resources and c.resources.requests),
@@ -52,7 +53,7 @@ def __create_pod_data(pod: client.V1Pod) -> dict[str, typing.Any]:
             'gpu': str2bool(pod.spec.node_selector.get(LABEL_GPU_SUPPORT) if pod.spec.node_selector else False)
         },
         'prefer': {
-            'cpu': sum(cpu2int(c.resources.limits.get('cpu', 0))
+            'cpu': sum(cpu2int(c.resources.limits.get('cpu', 0) if c.resources and c.resources.limits else 0)
                        for c in pod.spec.containers if c.resources and c.resources.limits),
             'memory': sum(bits2int(c.resources.limits.get('memory', 0))
                           for c in pod.spec.containers if c.resources and c.resources.limits),
@@ -91,26 +92,32 @@ def __create_pod_data(pod: client.V1Pod) -> dict[str, typing.Any]:
                             "Considering AND relations between them instead of OR relations (kubernetes default)!")
             for term in reqs.node_selector_terms:
                 if term.match_expressions:
-                    for ex in term.match_expressions:
-                        if ex.key.startswith(LABEL_PZ_PREFIX) and ex.operator == 'In' and str2bool(ex.values[0]):
-                            if (zone := ex.key.removeprefix(LABEL_PZ_PREFIX)) not in pod_data['zone']:
+                    for exp in term.match_expressions:
+                        if not exp.values:
+                            continue
+                        if exp.key.startswith(LABEL_PZ_PREFIX) and exp.operator == 'In' and str2bool(exp.values[0]):
+                            if (zone := exp.key.removeprefix(LABEL_PZ_PREFIX)) not in pod_data['zone']:
                                 pod_data['zone'].append(zone)
-                        elif ex.key == LABEL_PDC_ENABLED and ex.operator == 'In' and str2bool(ex.values[0]):
+                        elif exp.key == LABEL_PDC_ENABLED and exp.operator == 'In' and str2bool(exp.values[0]):
                             pod_data['collocated'] = True
-                        elif ex.key == LABEL_DISK_PREFIX and ex.operator == 'In' and 'SSD' in map(str.upper, ex.values):
+                        elif exp.key == LABEL_DISK_PREFIX and exp.operator == 'In' and 'SSD' in map(str.upper,
+                                                                                                    exp.values):
                             pod_data['demand']['ssd'] = True
-                        elif ex.key == LABEL_GPU_SUPPORT and ex.operator == 'In' and str2bool(ex.values[0]):
+                        elif exp.key == LABEL_GPU_SUPPORT and exp.operator == 'In' and str2bool(exp.values[0]):
                             pod_data['demand']['gpu'] = True
         if prefs := pod.spec.affinity.node_affinity.preferred_during_scheduling_ignored_during_execution:
             for pref in prefs:
                 if pref.preference.match_expressions:
-                    for ex in pref.preference.match_expressions:
-                        if ex.key == LABEL_DISK_PREFIX and ex.operator == 'In' and 'SSD' in map(str.upper, ex.values):
+                    for exp in pref.preference.match_expressions:
+                        if not exp.values:
+                            continue
+                        if exp.key == LABEL_DISK_PREFIX and exp.operator == 'In' and 'SSD' in map(str.upper,
+                                                                                                  exp.values):
                             pod_data['prefer']['ssd'] = True
-                        elif ex.key == LABEL_GPU_SUPPORT and ex.operator == 'In' and str2bool(ex.values[0]):
+                        elif exp.key == LABEL_GPU_SUPPORT and exp.operator == 'In' and str2bool(exp.values[0]):
                             pod_data['prefer']['gpu'] = True
     if not pod_data['zone']:
-        log.warning(f"No privacy zone info detected in {pod.metadata.name}! Adding to default zone: {DEF_PZ}")
+        log.warning(f"No privacy zone in Pod[{pod.metadata.name}]! Adding pod to default zone: {DEF_PZ}")
         pod_data['zone'].append(DEF_PZ)
     # TODO - also consider rules in pod's PVC node affinity
     return pod_data
@@ -122,7 +129,7 @@ def convert_pod_to_nx(pod: client.V1Pod) -> nx.Graph:
     :param pod:
     :return:
     """
-    log.info(f"Converting pod {pod.metadata.name}...")
+    log.info(f"Converting pod: {pod.metadata.name}...")
     pod_obj = nx.Graph(name='Pod')
     pod_obj.add_node(pod.metadata.name, **__create_pod_data(pod=pod))
     return pod_obj
@@ -143,15 +150,12 @@ def __post_process_topo(topo_obj: nx.Graph) -> nx.Graph:
     return topo_obj
 
 
-def convert_topo_to_nx(ns: str) -> nx.Graph:
+async def convert_topo_to_nx(nodes: kopf.Index, pods: kopf.Index) -> nx.Graph:
     """
-
-    :param ns:
-    :return:
     """
-    log.info(f"Converting topology of namespace: {ns}...")
+    log.info(f"Converting current topology...")
     topo_obj = nx.Graph(name='Topology')
-    for i, node in enumerate(get_available_nodes(), start=1):
+    for i, node in enumerate(itertools.chain.from_iterable(nodes.values()), start=1):
         node_data = {
             'resource': {},  # Placeholder for calculating available resources in post process
             'capacity': {
@@ -167,7 +171,7 @@ def convert_topo_to_nx(ns: str) -> nx.Graph:
                 "ssd": node.metadata.labels.get(LABEL_DISK_PREFIX) == 'ssd',
                 "gpu": str2bool(node.metadata.labels.get(LABEL_GPU_SUPPORT)),
             },
-            'pod': {p.metadata.name: __create_pod_data(p) for p in get_pods_by_node(node=node.metadata.name, ns=ns)
+            'pod': {p.metadata.name: __create_pod_data(p) for p in pods.get(str(node.metadata.name), [])
                     if p.status.phase == "Running"},
             'metadata': {
                 'api_version': "v1",

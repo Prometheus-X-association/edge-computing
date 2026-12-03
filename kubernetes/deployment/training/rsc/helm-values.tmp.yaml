@@ -51,6 +51,7 @@ connector:
     requests:
       cpu: 500m
       memory: 250Mi
+  healthEndpoint: /health
 
 mongodb:
   name: mongodb
@@ -81,12 +82,12 @@ controller:
   domain:
   image: ${CONTROL_IMG}
   version: ""
-  port: ${CNTR_PORT}
-  healthEndpoint: /${CNTR_LIVE_PATH}
   resources:
     requests:
       cpu: 1000m
       memory: 200Mi
+  healthPort: ${CNTR_PORT}
+  healthEndpoint: /${CNTR_LIVE_PATH}
 
 scheduler:
   name: ${SCHEDULER}
@@ -99,6 +100,8 @@ scheduler:
     requests:
       cpu: 1000m
       memory: 200Mi
+  healthEndpoint: /${SCHEDULER_LIVE_PATH}
+  healthPort: ${SCHEDULER_PORT}
 
 restapi:
   name: ${REST_API}
@@ -110,11 +113,11 @@ restapi:
     secretName: ${API_CRED_NAME}
     htpasswdUser: ${API_CREDS}
   prefix: /${PREFIX}
-  healthEndpoint: /health
   resources:
     requests:
       cpu: 1000m
       memory: 300Mi
+  healthEndpoint: /${API_LIVE_PATH}
 
 ########################################################################################################################
 

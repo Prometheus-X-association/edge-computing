@@ -10,28 +10,34 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import json
 import logging
 import os
 import pathlib
-import sys
 import typing
 
+import kopf
+from benedict import benedict
 from kubernetes import config
 
-log = logging.getLogger(__name__)
+from strategy import SchedulerStrategy
 
-DEF_SCHEDULER_NAME = "ptx-edge-scheduler"
-DEF_WATCHED_NAMESPACE = "ptx-edge"
-DEF_SCHEDULER_METHOD = "genetic"
-DEF_FALLBACK_METHOD = "random"
+### Scheduler version
+__version__ = '1.0.0'
+
+### Globally available objects
+ENV_PREFIX = "CFG_"
 NS_CONFIG_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
+DEF_WATCHED_NAMESPACE = kube_cfg_ns.read_text() if (
+    kube_cfg_ns := pathlib.Path(NS_CONFIG_FILE).resolve(strict=False)).exists() else "ptx-edge"
+
+# Required fields in the configuration
+REQUIRED_FIELDS = ('method', 'fallback', 'namespace', 'scheduler')
 
 CONFIG: dict[str, typing.Any] = {
-    'scheduler': os.getenv('SCHEDULER', DEF_SCHEDULER_NAME),
-    'namespace': os.getenv('NAMESPACE', DEF_WATCHED_NAMESPACE),
-    'method': os.getenv('METHOD', DEF_SCHEDULER_METHOD),
-    'fallback': os.getenv('FALLBACK', DEF_FALLBACK_METHOD),
+    'scheduler': "ptx-edge-scheduler",
+    'namespace': DEF_WATCHED_NAMESPACE,
+    'method': SchedulerStrategy.StrategyAlgorithm.GENETIC.value,
+    'fallback': SchedulerStrategy.StrategyAlgorithm.RANDOM.value,
     'params': {
         'genetic': {
             'tournament_ratio': 1.0,
@@ -43,51 +49,47 @@ CONFIG: dict[str, typing.Any] = {
     }
 }
 
-REQUIRED_FIELDS = ('method', 'fallback', 'namespace', 'scheduler')
+
+########################################################################################################################
+
+def load_config_from_env():
+    cfg = benedict(CONFIG)
+    envvars = [(k, int(v)) if v.isnumeric() else (k, v) for k, v in os.environ.items() if k.startswith(ENV_PREFIX)]
+    env_cfg = benedict.from_toml("\n".join(f'{k.removeprefix(ENV_PREFIX).replace('_', '.').lower()}="{v}"'
+                                           for k, v in envvars))
+    cfg.merge(env_cfg)
+    if not all(map(lambda _p: cfg.get(_p) is not None, REQUIRED_FIELDS)):
+        raise kopf.PermanentError(f"Missing one of the required configurations: {REQUIRED_FIELDS} from {cfg}!")
+    return cfg
 
 
-def setup_config(params: dict[str, typing.Any]):
-    """
-
-    :param params:
-    :return:
-    """
-    log.info("Loading configuration...")
-    CONFIG.update(kv for kv in params.items() if kv[1] is not None)
-    if bool(CONFIG['namespace']) and (kube_cfg_ns := pathlib.Path(NS_CONFIG_FILE).resolve(strict=False)).exists():
-        CONFIG['namespace'] = kube_cfg_ns.read_text()
-    if not all(map(lambda param: bool(CONFIG[param]), REQUIRED_FIELDS)):
-        log.error(f"Missing one of the required parameters: {REQUIRED_FIELDS} from {CONFIG}")
-        sys.exit(os.EX_CONFIG)
-    log.debug(f"Loaded configuration:\n{json.dumps(CONFIG, indent=4, default=str)}")
+async def load_k8s_config(logger: kopf.Logger, **_) -> None:
+    logger.info("Loading k8s in-cluster config...")
     try:
-        log.debug("Loading in-cluster K8s configuration....")
-        config.load_incluster_config()
+        config.load_incluster_config(try_refresh_token=True)
     except config.ConfigException as e:
-        log.error(f"Error loading Kubernetes API config:\n{e}")
-        sys.exit(os.EX_CONFIG)
+        logger.error(f"Error loading Kubernetes API config:\n{e}")
+        # sys.exit(os.EX_CONFIG)
 
 
-def param_parser(method: str | None = None, params: str | None = None) -> dict:
-    """
+class ExcludeProbesFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return 'GET /healthz ' not in record.getMessage()
 
-    :param method:
-    :param params:
-    :return:
-    """
-    kv_dict = CONFIG.get('params', {}).get(method, {})
-    if params:
-        for p in params.split(","):
-            if len(kv := p.split('=', maxsplit=1)) == 2:
-                k, v = kv
-                try:
-                    if v.isnumeric():
-                        v = int(v)
-                    else:
-                        v = float(v) if '.' in v else v
-                except ValueError:
-                    pass
-                kv_dict[k] = v
-            else:
-                log.warning(f"Invalid parameter format: {p}")
-    return kv_dict
+
+async def load_operator_config(settings: kopf.OperatorSettings,
+                               memo: kopf.Memo,
+                               logger: kopf.Logger,
+                               **_) -> None:
+    logger.info("Loading operator configuration...")
+    # PTX-edge/controller related configurations
+    # Read config items from envvars dynamically using global default values
+    logger.debug(f"Loading configuration from envvars[{ENV_PREFIX}*]...")
+    memo.CONFIG = load_config_from_env()
+    if not memo.CONFIG['namespace'] and (kube_cfg_ns := pathlib.Path(NS_CONFIG_FILE).resolve(strict=False)).exists():
+        memo.CONFIG['namespace'] = kube_cfg_ns.read_text()
+    logger.debug("Loaded configuration:\n" + str(memo.CONFIG.to_toml()))
+    # Kopf-internal configurations
+    settings.posting.loggers = False  # No auto-creating events from logs
+    logging.getLogger('kubernetes.client.rest').setLevel(logging.WARNING)  # Disable k8s client dump logs
+    logging.getLogger('urllib3.connectionpool').setLevel(logging.WARNING)  # Disable k8s client dump logs

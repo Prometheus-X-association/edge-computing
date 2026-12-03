@@ -104,7 +104,7 @@ spec:
       #livenessProbe:
       #  httpGet:
       #    port: 8080
-      #    path: /health
+      #    path: /healthz
       #  initialDelaySeconds: 10
       #  periodSeconds: 10
   volumes:

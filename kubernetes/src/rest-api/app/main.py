@@ -97,11 +97,11 @@ async def get_versions() -> VersionsResponse:
     return VersionsResponse()
 
 
-@app.get("/health",
+@app.get("/healthz",
          tags=["Internal"],
          summary="Status endpoint",
          status_code=fastapi.status.HTTP_200_OK)
-@app.head("/health",
+@app.head("/healthz",
           tags=["Internal"],
           summary="Status endpoint",
           status_code=fastapi.status.HTTP_200_OK)
