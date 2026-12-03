@@ -218,15 +218,32 @@ restapi:
 
 ########################################################################################################################
 
+# worker contains PtxEdgeWorker related settings
 worker:
+  # cpu contains compute resource settings
   cpu:
+    # defaultRequest defines the default resource value for scheduler
     defaultRequest: 100m
+    # defaultLimit defines the default value for worker resource demand
     defaultLimit: 2
+    # maxLimit defines the maximum value of a worker's demand
     maxLimit: 5
+  # memory contains memory settings
   memory:
+    # defaultRequest defines the default resource value for scheduler
     defaultRequest: 200M
+    # defaultLimit defines the default value for worker resource demand
     defaultLimit: 1G
+    # maxLimit defines the maximum value of a worker's demand
     maxLimit: 5G
+  # quote contains overall resource limits in the cluster
+  quota:
+    # maxCpu defines the overall allocatable compute resource for workers
+    maxCpu: 32
+    # maxMemory defines the overall allocatable memory resource for workers
+    maxMemory: 32G
+    # maxWorker defines the maximum number of workers
+    maxWorker: 30
 
 ########################################################################################################################
 

@@ -2,7 +2,20 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Values Schema for ptx-edge",
   "type": "object",
-  "additionalProperties": false,
+  "required": [
+    "builder",
+    "connector",
+    "controller",
+    "dataspace",
+    "gateway",
+    "global",
+    "localRegistry",
+    "mongodb",
+    "registry",
+    "restapi",
+    "scheduler",
+    "worker"
+  ],
   "properties": {
     "global": {
       "type": "object",
@@ -623,7 +636,8 @@
       "additionalProperties": false,
       "required": [
         "cpu",
-        "memory"
+        "memory",
+        "quota"
       ],
       "properties": {
         "cpu": {
@@ -693,6 +707,38 @@
               ],
               "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$",
               "default": "5G"
+            }
+          }
+        },
+        "quota": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxCpu",
+            "maxMemory",
+            "maxWorker"
+          ],
+          "properties": {
+            "maxCpu": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+            },
+            "maxMemory": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+            },
+            "maxWorker": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
             }
           }
         }

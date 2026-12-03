@@ -20,7 +20,7 @@ source "$(readlink -f "$(dirname "$0")/../cfg/config.sh")"
 
 ${KCTL} -n "${SANDBOX}" get all --ignore-not-found
 echo
-${KCTL} -n "${PTX}" get all,secrets,configmaps,pv,pvc,middlewares.traefik.io,ingress -o wide --ignore-not-found
+${KCTL} -n "${PTX}" get all,secrets,configmaps,pv,pvc,middlewares.traefik.io,ingress,resourcequota -o wide --ignore-not-found
 echo
 ${KCTL} events | tail -n20
 
