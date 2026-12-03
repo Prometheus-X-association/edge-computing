@@ -51,7 +51,7 @@
       },
       "demands": {
         "cpu": 0.5,
-        "memory": 3000
+        "memory": 4000
       }
     },
     "dataspace": {

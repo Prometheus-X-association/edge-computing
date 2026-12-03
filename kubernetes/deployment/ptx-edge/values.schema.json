@@ -2,9 +2,11 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Values Schema for ptx-edge",
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "global": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "env": {
           "type": "string",
@@ -18,6 +20,7 @@
     },
     "gateway": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "proto",
         "host"
@@ -47,6 +50,7 @@
     },
     "registry": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "url": {
           "type": [
@@ -67,6 +71,7 @@
     },
     "localRegistry": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name"
       ],
@@ -106,6 +111,7 @@
     },
     "dataspace": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "catalogUri",
         "contractUri"
@@ -127,6 +133,7 @@
     },
     "connector": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "shortName",
@@ -170,6 +177,7 @@
         },
         "credential": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "secretName",
             "serviceKey",
@@ -212,6 +220,7 @@
         },
         "config": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "nodeEnv"
           ],
@@ -241,6 +250,7 @@
         },
         "init": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "useConnectorNodeFilter": {
               "type": "boolean",
@@ -254,9 +264,11 @@
         },
         "resources": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requests": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "cpu": {
                   "type": "string",
@@ -277,6 +289,7 @@
     },
     "mongodb": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "image",
@@ -306,6 +319,7 @@
         },
         "credential": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "secretName",
             "dbName",
@@ -332,9 +346,11 @@
         },
         "resources": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requests": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "cpu": {
                   "type": "string",
@@ -352,6 +368,7 @@
     },
     "builder": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "image"
@@ -387,6 +404,7 @@
     },
     "controller": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "image"
@@ -415,9 +433,11 @@
         },
         "resources": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requests": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "cpu": {
                   "type": "string",
@@ -443,6 +463,7 @@
     },
     "scheduler": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "image",
@@ -485,9 +506,11 @@
         },
         "resources": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requests": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "cpu": {
                   "type": "string",
@@ -513,6 +536,7 @@
     },
     "restapi": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "name",
         "image",
@@ -549,6 +573,7 @@
         },
         "credential": {
           "type": "object",
+          "additionalProperties": false,
           "required": [
             "secretName",
             "htpasswdUser"
@@ -573,9 +598,11 @@
         },
         "resources": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requests": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "cpu": {
                   "type": "string",
@@ -586,6 +613,86 @@
                   "default": "300Mi"
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "worker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu",
+        "memory"
+      ],
+      "properties": {
+        "cpu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "defaultRequest",
+            "defaultLimit",
+            "maxLimit"
+          ],
+          "properties": {
+            "defaultRequest": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?|([0-9]+m))$",
+              "default": "100m"
+            },
+            "defaultLimit": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?|([0-9]+m))$",
+              "default": 2
+            },
+            "maxLimit": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?|([0-9]+m))$",
+              "default": 5
+            }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "defaultRequest",
+            "defaultLimit",
+            "maxLimit"
+          ],
+          "properties": {
+            "defaultRequest": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$",
+              "default": "200M"
+            },
+            "defaultLimit": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$",
+              "default": "1G"
+            },
+            "maxLimit": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^([0-9]+(\\.[0-9]+)?)(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$",
+              "default": "5G"
             }
           }
         }

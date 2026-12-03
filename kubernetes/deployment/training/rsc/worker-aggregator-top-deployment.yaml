@@ -54,7 +54,7 @@ spec:
           resources:
             requests:
               cpu: 500m
-              memory: 3000Mi
+              memory: 4000Mi
           env:
             - name: MLFLOW_AUTH_ADMIN_PASSWORD
               value: "${MLFLOW_AUTH_ADMIN_PASSWORD}"

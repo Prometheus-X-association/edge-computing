@@ -218,6 +218,18 @@ restapi:
 
 ########################################################################################################################
 
+worker:
+  cpu:
+    defaultRequest: 100m
+    defaultLimit: 2
+    maxLimit: 5
+  memory:
+    defaultRequest: 200M
+    defaultLimit: 1G
+    maxLimit: 5G
+
+########################################################################################################################
+
 # sandbox contains sandbox related settings mainly for testing and development purposes
 sandbox:
   # enabled allows testing the connector with in-cluster mocked dataspace services (default: false)

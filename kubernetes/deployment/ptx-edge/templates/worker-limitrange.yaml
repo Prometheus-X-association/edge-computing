@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: worker-limits
+  labels:
+    app.kubernetes.io/name: worker-limits
+    {{- if .Chart.AppVersion }}
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+    {{- end }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    helm.sh/chart: {{ include "edge.chart" . }}
+    edge.dataspace.ptx.org/env: {{ .Values.global.env | default "development" }}
+    edge.dataspace.ptx.org/tier: "worker"
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: {{ .Values.worker.cpu.defaultRequest }}
+        memory: {{ .Values.worker.memory.defaultRequest }}
+      default:
+        cpu: {{ .Values.worker.cpu.defaultLimit }}
+        memory: {{ .Values.worker.memory.defaultLimit }}
+      min:
+        cpu: 100m
+        memory: 100M
+      max:
+        cpu: {{ .Values.worker.cpu.maxLimit }}
+        memory: {{ .Values.worker.memory.maxLimit }}
