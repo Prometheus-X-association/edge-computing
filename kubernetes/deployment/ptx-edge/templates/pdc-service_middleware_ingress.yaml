@@ -30,7 +30,6 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: {{ $.Values.connector.name }}
-    app.kubernetes.io/version: {{ $.Chart.AppVersion | quote }}
     connector.dataspace.ptx.org/id: {{ printf "pdc-%s" $zone }}
   type: ClusterIP
   ports:

@@ -11,7 +11,6 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Values.scheduler.name }}
-      app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
   template:
     metadata:
       labels:

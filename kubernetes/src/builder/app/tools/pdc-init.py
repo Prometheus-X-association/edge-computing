@@ -221,7 +221,7 @@ def _create_cluster_service(name: str, port: int, namespace: str, selector: dict
             name=name,
             labels={
                 "app.kubernetes.io/name": str(app),
-                "app.kubernetes.io/version": __version__,
+                "app.kubernetes.io/version": str(CONFIG.get('version', __version__)),
                 "app.kubernetes.io/managed-by": str(CONFIG['pod']),
                 "app.kubernetes.io/instance": str(name),
                 "app.kubernetes.io/part-of": str(CONFIG['pod']),
@@ -274,7 +274,7 @@ def _create_cluster_middleware(name: str, namespace: str, app: str, strip_prefix
             "namespace": namespace,
             "labels": {
                 "app.kubernetes.io/name": str(app),
-                "app.kubernetes.io/version": __version__,
+                "app.kubernetes.io/version": str(CONFIG.get('version', __version__)),
                 "app.kubernetes.io/managed-by": str(CONFIG['pod']),
                 "app.kubernetes.io/instance": str(name),
                 "app.kubernetes.io/part-of": str(CONFIG['pod']),
@@ -324,7 +324,7 @@ def _create_cluster_ingress(name: str, namespace: str, app: str, middleware: str
             name=name,
             labels={
                 "app.kubernetes.io/name": str(app),
-                "app.kubernetes.io/version": __version__,
+                "app.kubernetes.io/version": str(CONFIG.get('version', __version__)),
                 "app.kubernetes.io/managed-by": str(CONFIG['pod']),
                 "app.kubernetes.io/instance": str(name),
                 "app.kubernetes.io/part-of": str(CONFIG['pod']),
@@ -493,8 +493,6 @@ def create_clusterip_pdc_services(node: str, pod: str, namespace: str, port: int
             zone_id = zone.split('/')[-1].lower()
             srv_name = f"{DEF_APP}-{zone_id}".lower() if zone else DEF_APP
             selector = {'app.kubernetes.io/name': app}
-            if CONFIG['version']:
-                selector['app.kubernetes.io/version'] = str(CONFIG['version'])
             if zone:
                 selector[f"{LABEL_PTX_CONNECTOR}/id"] = f"pdc-{zone_id}"
             uid = patched_pod.metadata.uid if patched_pod and patched_pod.metadata else None

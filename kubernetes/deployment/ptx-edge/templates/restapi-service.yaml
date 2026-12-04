@@ -7,7 +7,6 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: {{ $.Values.restapi.name }}
-    app.kubernetes.io/version: {{ $.Chart.AppVersion | quote }}
   type: ClusterIP
   ports:
     - name: api-port
