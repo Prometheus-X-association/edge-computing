@@ -26,7 +26,7 @@ kind: Service
 metadata:
   name: {{ $srvName }}
   labels:
-    {{- include "edge.commonLabels" (list $ "connector" "edge") | nindent 4 }}
+    {{- include "edge.commonLabels" (list $ "connector" "dataspace") | nindent 4 }}
 spec:
   selector:
     app.kubernetes.io/name: {{ $.Values.connector.name }}
@@ -45,7 +45,7 @@ kind: Middleware
 metadata:
   name: {{ $mwrName }}
   labels:
-    {{- include "edge.commonLabels" (list $ "connector" "edge") | nindent 4 }}
+    {{- include "edge.commonLabels" (list $ "connector" "dataspace") | nindent 4 }}
 spec:
   stripPrefix:
     prefixes:
@@ -60,7 +60,7 @@ kind: Ingress
 metadata:
   name: {{ $ingName }}
   labels:
-    {{- include "edge.commonLabels" (list $ "connector" "edge") | nindent 4 }}
+    {{- include "edge.commonLabels" (list $ "connector" "dataspace") | nindent 4 }}
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: {{ $entryPoint }}
     traefik.ingress.kubernetes.io/router.tls: {{ $tls | quote }}

@@ -21,7 +21,7 @@ Generate common labels for ptx-edge component manifests.
 
 Parameters:
     0: root context
-    1: name of the component b
+    1: name of the component
     2: component tier (default: edge)
 */}}
 {{- define "edge.commonLabels" -}}

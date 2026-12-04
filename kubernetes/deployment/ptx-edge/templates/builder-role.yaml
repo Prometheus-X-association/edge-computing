@@ -3,7 +3,7 @@ kind: Role
 metadata:
   name: {{ .Values.builder.name }}
   labels:
-    {{- include "edge.commonLabels" (list . "builder" "edge") | nindent 4 }}
+    {{- include "edge.commonLabels" (list . "builder" "worker") | nindent 4 }}
 rules:
   - apiGroups: [ "" ]
     resources: [ secrets ]

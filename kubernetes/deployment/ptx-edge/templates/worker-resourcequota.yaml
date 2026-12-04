@@ -4,15 +4,7 @@ kind: ResourceQuota
 metadata:
   name: worker-resource-quota
   labels:
-    app.kubernetes.io/name: worker-quota
-    {{- if .Chart.AppVersion }}
-    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-    {{- end }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    helm.sh/chart: {{ include "edge.chart" . }}
-    edge.dataspace.ptx.org/env: {{ .Values.global.env | default "development" }}
-    edge.dataspace.ptx.org/tier: "worker"
+      {{- include "edge.commonLabels" (list . "worker" "worker") | nindent 4 }}
 spec:
   hard:
     limits.cpu: {{ .Values.worker.quota.maxCpu }}
@@ -28,15 +20,7 @@ kind: ResourceQuota
 metadata:
   name: worker-quota
   labels:
-    app.kubernetes.io/name: worker-quota
-    {{- if .Chart.AppVersion }}
-    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-    {{- end }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    helm.sh/chart: {{ include "edge.chart" . }}
-    edge.dataspace.ptx.org/env: {{ .Values.global.env | default "development" }}
-    edge.dataspace.ptx.org/tier: "worker"
+      {{- include "edge.commonLabels" (list . "worker" "worker") | nindent 4 }}
 spec:
   hard:
     count/ptxedgeworkers.dataspace.ptx.org: {{ .Values.worker.quota.maxWorker }}

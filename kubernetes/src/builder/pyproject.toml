@@ -24,7 +24,7 @@ dependencies = [
     'requests-toolbelt~=1.0.0',
     'urllib3',
     'certifi',
-    'PyYAML~=6.0.3',
+    'pyyaml~=6.0.4',
     'kubernetes~=37.0.3',
 ]
 

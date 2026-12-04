@@ -220,6 +220,8 @@ restapi:
 
 # worker contains PtxEdgeWorker related settings
 worker:
+  # name is the common name of the workers
+  name: worker
   # cpu contains compute resource settings
   cpu:
     # defaultRequest defines the default resource value for scheduler

@@ -4,7 +4,7 @@ kind: ConfigMap
 metadata:
   name: registry-root-ca.crt
   labels:
-    {{- include "edge.commonLabels" (list . "localRegistry" "registry") | nindent 4 }}
+    {{- include "edge.commonLabels" (list . "localRegistry" "edge") | nindent 4 }}
 data:
   ca.crt: |
     {{- if .Values.localRegistry.rootCAFileContent -}}

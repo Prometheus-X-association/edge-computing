@@ -635,11 +635,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "name",
         "cpu",
         "memory",
         "quota"
       ],
       "properties": {
+        "name": {
+          "type": "string",
+          "default": "worker"
+        },
         "cpu": {
           "type": "object",
           "additionalProperties": false,

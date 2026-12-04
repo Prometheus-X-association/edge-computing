@@ -4,4 +4,4 @@ requests-toolbelt~=1.0.0
 urllib3
 certifi
 kubernetes~=37.0.3
-PyYAML~=6.0.3
+pyyaml~=6.0.4

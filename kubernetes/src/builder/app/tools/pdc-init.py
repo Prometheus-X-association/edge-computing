@@ -25,6 +25,8 @@ from kubernetes.client import OpenApiException, ApiException
 from kubernetes.config import ConfigException
 from kubernetes.config.incluster_config import InClusterConfigLoader
 
+from app import __version__
+
 log = logging.getLogger(__name__)
 
 PROJECTED_TOKEN_FILE = "/var/run/secrets/projected/token"
@@ -219,9 +221,12 @@ def _create_cluster_service(name: str, port: int, namespace: str, selector: dict
             name=name,
             labels={
                 "app.kubernetes.io/name": str(app),
-                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/version": __version__,
                 "app.kubernetes.io/managed-by": str(CONFIG['pod']),
-                "app.kubernetes.io/part-of": str(CONFIG['pod'])
+                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/part-of": str(CONFIG['pod']),
+                "edge.dataspace.ptx.org/tier": "dataspace",
+                **selector
             },
             owner_references=[
                 client.V1OwnerReference(
@@ -268,10 +273,12 @@ def _create_cluster_middleware(name: str, namespace: str, app: str, strip_prefix
             "name": name,
             "namespace": namespace,
             "labels": {
-                "app.kubernetes.io/name": app,
-                "app.kubernetes.io/instance": name,
-                "app.kubernetes.io/managed-by": CONFIG['pod'],
-                "app.kubernetes.io/part-of": CONFIG['pod']
+                "app.kubernetes.io/name": str(app),
+                "app.kubernetes.io/version": __version__,
+                "app.kubernetes.io/managed-by": str(CONFIG['pod']),
+                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/part-of": str(CONFIG['pod']),
+                "edge.dataspace.ptx.org/tier": "dataspace",
             },
             "ownerReferences": [
                 {
@@ -317,9 +324,11 @@ def _create_cluster_ingress(name: str, namespace: str, app: str, middleware: str
             name=name,
             labels={
                 "app.kubernetes.io/name": str(app),
-                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/version": __version__,
                 "app.kubernetes.io/managed-by": str(CONFIG['pod']),
-                "app.kubernetes.io/part-of": str(CONFIG['pod'])
+                "app.kubernetes.io/instance": str(name),
+                "app.kubernetes.io/part-of": str(CONFIG['pod']),
+                "edge.dataspace.ptx.org/tier": "dataspace"
             },
             owner_references=[
                 client.V1OwnerReference(

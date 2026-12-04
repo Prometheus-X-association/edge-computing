@@ -3,15 +3,7 @@ kind: LimitRange
 metadata:
   name: worker-limits
   labels:
-    app.kubernetes.io/name: worker-limits
-    {{- if .Chart.AppVersion }}
-    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
-    {{- end }}
-    app.kubernetes.io/managed-by: {{ .Release.Service }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-    helm.sh/chart: {{ include "edge.chart" . }}
-    edge.dataspace.ptx.org/env: {{ .Values.global.env | default "development" }}
-    edge.dataspace.ptx.org/tier: "worker"
+      {{- include "edge.commonLabels" (list . "worker" "worker") | nindent 4 }}
 spec:
   limits:
     - type: Container
