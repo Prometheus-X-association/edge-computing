@@ -75,6 +75,13 @@ done
 
 ########################################################################################################################
 
+log "Waiting for Admission Controller to initiate quota status..."
+
+${KCTL} wait --for=jsonpath='{.status.used.count/ptxedgeworkers\.dataspace\.ptx\.org}' --timeout="${TIMEOUT}s" \
+                resourcequota/worker-quota
+
+########################################################################################################################
+
 log "Waiting for API ingress:$(kubectl get ingress -l app.kubernetes.io/name=rest-api \
                                                     -o=jsonpath='{range .items[*]} | {.metadata.name}') to set up..."
 sleep 10

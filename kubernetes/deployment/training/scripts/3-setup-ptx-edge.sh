@@ -147,6 +147,13 @@ fi
 
 ########################################################################################################################
 
+log "Waiting for Admission Controller to initiate quota status..."
+
+${KCTL} wait --for=jsonpath='{.status.used.count/ptxedgeworkers\.dataspace\.ptx\.org}' --timeout="${TIMEOUT}s" \
+                resourcequota/worker-quota
+
+########################################################################################################################
+
 if [ "${USE_HELM}" != "true" ]; then
     log "Deploy REST-API"
     ${KCTL} apply -f=<(envsubst <"${SCRIPT_DIR}/rsc/ptx-edge-restapi-deployment.yaml" )
