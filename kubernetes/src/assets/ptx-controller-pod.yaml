@@ -129,11 +129,11 @@ spec:
           value: "registry.k3d.local:5000/ptx-edge/builder:1.0"
         - name: CFG_BUILDER_PORT
           value: "9999"
-        #- name: CFG_PDC_HOST
+        #- name: CFG_CONNECTOR_HOST
         #  value: "pdc.ptx-edge.svc.cluster.local"
-        #- name: CFG_PDC_PORT
-        #  value: "3000"
-        - name: CFG_PDC_SECRET
+        - name: CFG_CONNECTOR_PORT
+          value: "3000"
+        - name: CFG_CONNECTOR_SECRET
           value: "pdc-secrets-env"
         - name: CFG_INGRESS_CREDENTIAL
           value: "api-basic-auth"

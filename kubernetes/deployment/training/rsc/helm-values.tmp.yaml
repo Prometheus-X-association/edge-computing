@@ -2,6 +2,8 @@ global:
   env: ${ENV}
   useControlPlane: true
 
+########################################################################################################################
+
 gateway:
   proto: https
   host: ${GW_HOST}
@@ -18,12 +20,12 @@ localRegistry:
   rootCAFilePath:
   rootCAFileContent:  # set via '--set-file'
 
+########################################################################################################################
+
 dataspace:
   contractUri: ${PTX_CONTRACT_URI}
   catalogUri: ${PTX_CATALOG_URI}
   consentUri: ${PTX_CONSENT_URI}
-
-########################################################################################################################
 
 connector:
   name: connector
@@ -118,6 +120,16 @@ restapi:
       cpu: 1000m
       memory: 300Mi
   healthEndpoint: /${API_LIVE_PATH}
+
+########################################################################################################################
+
+worker:
+  name: worker
+  namespace: null
+#  quota:
+#    maxCpu: 16
+#    maxMemory: 20G
+#    maxWorker: 15
 
 ########################################################################################################################
 

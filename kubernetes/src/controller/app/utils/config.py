@@ -11,12 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either expess or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import jinja2.sandbox
+import kopf
 import logging
 import os
 import pathlib
-
-import jinja2.sandbox
-import kopf
 from benedict import benedict
 from kubernetes.aio import config
 
@@ -34,7 +33,25 @@ REQUIRED_FIELDS = ("builder.prefix", "builder.image")
 DEF_CONFIG = {
     "controller": {
         "manager": f"{os.getenv('NAMESPACE', "ptx-edge")}-{os.getenv('HOSTNAME', "controller")}"
-    }
+    },
+    # 'registry': {
+    #     'path': None
+    # },
+    # 'scheduler': {
+    #     'name': None
+    # },
+    # 'builder': {
+    #     "account": None,
+    #     'prefix': None,
+    #     'image': None,
+    #     'port': None
+    # },
+    # 'connector': {
+    #     'host': None,
+    #     'namespace': None,
+    #     'port': None,
+    #     'secret': None
+    # }
 }
 
 

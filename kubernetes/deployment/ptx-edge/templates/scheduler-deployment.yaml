@@ -27,7 +27,7 @@ spec:
             - run
             - --standalone
             - --verbose
-            - --namespace={{ .Release.Namespace }}
+            - --namespace={{ .Values.worker.namespace | default .Release.Namespace }}
             - --liveness={{ printf "http://0.0.0.0:%s%s" (toString .Values.scheduler.healthPort) .Values.scheduler.healthEndpoint }}
             - app/scheduler.py
           env:

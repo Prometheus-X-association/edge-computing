@@ -27,7 +27,7 @@ spec:
             - run
             - --standalone
             - --verbose
-            - --namespace={{ .Release.Namespace }}
+            - --namespace={{ .Values.worker.namespace | default .Release.Namespace }}
             - --liveness={{ printf "http://0.0.0.0:%s%s" (toString .Values.controller.healthPort) .Values.controller.healthEndpoint }}
             - app/controller.py
           env:
@@ -43,11 +43,13 @@ spec:
               value: "{{ include "edge.imageRef" (list . "builder") }}"
             - name: CFG_BUILDER_PORT
               value: "{{ .Values.builder.callbackPort }}"
-            #- name: CFG_PDC_HOST
+            #- name: CFG_CONNECTOR_HOST
             #  value: "pdc.ptx-edge.svc.cluster.local"
-            - name: CFG_PDC_PORT
+            - name: CFG_CONNECTOR_NAMESPACE
+              value: {{ .Values.connector.namespace | default .Release.Namespace }}
+            - name: CFG_CONNECTOR_PORT
               value: "{{ .Values.connector.port | int}}"
-            - name: CFG_PDC_SECRET
+            - name: CFG_CONNECTOR_SECRET
               value: "{{ .Values.connector.credential.secretName }}"
             - name: CFG_INGRESS_CREDENTIAL
               value: "{{ .Values.restapi.credential.secretName }}"

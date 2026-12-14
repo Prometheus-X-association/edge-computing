@@ -23,6 +23,8 @@ if [ "${USE_HELM}" = "true" ]; then
     helm uninstall --namespace "${PTX}" "${PTX}" \
                     --debug --ignore-not-found \
                     --cascade=foreground --wait --timeout="${TIMEOUT}s"
+    log "Delete ptx-edge namespace: ${PTX}"
+    ${KCTL} delete namespace "${PTX}" || true
 else
     ${KCTL} delete crd/ptxedgeworkers.dataspace.ptx.org || true
     ${KCTL} delete namespace "${PTX}" || true

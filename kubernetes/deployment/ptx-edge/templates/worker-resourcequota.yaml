@@ -3,6 +3,9 @@ apiVersion: v1
 kind: ResourceQuota
 metadata:
   name: worker-resource-quota
+  {{- if .Values.worker.namespace }}
+  namespace: {{ .Values.worker.namespace }}
+  {{- end }}
   labels:
       {{- include "edge.commonLabels" (list . "worker" "worker") | nindent 4 }}
 spec:

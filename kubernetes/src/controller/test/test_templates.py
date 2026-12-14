@@ -36,7 +36,7 @@ CONFIG = {
         'image': 'ptx-edge/builder:1.0',
         'port': 9999
     },
-    'pdc': {
+    'connector': {
         # 'host': 'pdc-zone-data-0.ptx-edge.svc.cluster.local',
         # 'port': 3000,
         'secret': 'pdc-secrets-env'

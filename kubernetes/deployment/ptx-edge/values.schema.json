@@ -166,6 +166,12 @@
           "default": "pdc",
           "minLength": 1
         },
+        "namespace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "domain": {
           "type": [
             "string",
@@ -644,6 +650,12 @@
         "name": {
           "type": "string",
           "default": "worker"
+        },
+        "namespace": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "cpu": {
           "type": "object",

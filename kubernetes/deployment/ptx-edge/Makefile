@@ -26,7 +26,13 @@ update ::
 ########################################################################################################################
 
 lint ::
-	helm lint ./ || true
+	helm lint ./  \
+		--set restapi.credential.htpasswdUser="admin:1234" \
+		--set gateway.host="gw.example.com" \
+		--set connector.credential.serviceKey="testServiceKey1234" \
+		--set connector.credential.secretKey="testSecretKey1234" \
+		--set mongodb.credential.dbPassword="passwd123" \
+		|| true
 
 dry-run :: | update lint
 	helm dependency build

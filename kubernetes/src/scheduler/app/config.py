@@ -10,12 +10,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import kopf
 import logging
 import os
-import pathlib
 import typing
-
-import kopf
 from benedict import benedict
 from kubernetes import config
 
@@ -26,16 +24,12 @@ __version__ = '1.0.0'
 
 ### Globally available objects
 ENV_PREFIX = "CFG_"
-NS_CONFIG_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
-DEF_WATCHED_NAMESPACE = kube_cfg_ns.read_text() if (
-    kube_cfg_ns := pathlib.Path(NS_CONFIG_FILE).resolve(strict=False)).exists() else "ptx-edge"
 
 # Required fields in the configuration
-REQUIRED_FIELDS = ('method', 'fallback', 'namespace', 'scheduler')
+REQUIRED_FIELDS = ('method', 'fallback', 'scheduler')
 
 CONFIG: dict[str, typing.Any] = {
     'scheduler': "ptx-edge-scheduler",
-    'namespace': DEF_WATCHED_NAMESPACE,
     'method': SchedulerStrategy.StrategyAlgorithm.GENETIC.value,
     'fallback': SchedulerStrategy.StrategyAlgorithm.RANDOM.value,
     'params': {
@@ -86,8 +80,6 @@ async def load_operator_config(settings: kopf.OperatorSettings,
     # Read config items from envvars dynamically using global default values
     logger.debug(f"Loading configuration from envvars[{ENV_PREFIX}*]...")
     memo.CONFIG = load_config_from_env()
-    if not memo.CONFIG['namespace'] and (kube_cfg_ns := pathlib.Path(NS_CONFIG_FILE).resolve(strict=False)).exists():
-        memo.CONFIG['namespace'] = kube_cfg_ns.read_text()
     logger.debug("Loaded configuration:\n" + str(memo.CONFIG.to_toml()))
     # Kopf-internal configurations
     settings.posting.loggers = False  # No auto-creating events from logs

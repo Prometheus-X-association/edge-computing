@@ -1,0 +1,12 @@
+{{- $ns := "" -}}
+{{- if and .Values.worker.namespace and (kindIs "string" .Values.worker.namespace) -}}
+  {{- $ns = trim .Values.worker.namespace -}}
+{{- end -}}
+{{- if and $ns (ne $ns .Release.Namespace) (not (lookup "v1" "Namespace" "" $ns)) }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns | quote }}
+  labels:
+    {{- include "edge.commonLabels" (list . "worker" "worker") | nindent 4 }}
+{{- end }}

@@ -2,6 +2,9 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ .Values.connector.name }}
+  {{- if .Values.connector.namespace }}
+  namespace: {{ .Values.connector.namespace }}
+  {{- end }}
   labels:
     {{- include "edge.commonLabels" (list . "connector" "dataspace") | nindent 4 }}
 rules:

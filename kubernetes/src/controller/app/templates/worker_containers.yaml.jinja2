@@ -30,21 +30,21 @@ initContainers:
                               if spec.dataspace and spec.dataspace.privacy and spec.dataspace.privacy.required
                               and spec.dataspace.privacy.zones is iterable %}
       {% set pdc_by_zone = "pdc" ~ ("-" ~ preferred_zone.name if preferred_zone else "") %}
-      {% set pdc_host = [pdc_by_zone, namespace, "svc", "cluster", "local" ] | join(".") %}
+        {% set pdc_host = [pdc_by_zone, cfg.connector.namespace, "svc", "cluster", "local" ] | join(".") %}
       - name: BUILD_PDC_HOST
-        value: {{ cfg.pdc.host if cfg.pdc and cfg.pdc.host else pdc_host }}
+        value: {{ cfg.connector.host if cfg.connector and cfg.connector.host else pdc_host }}
       - name: BUILD_PDC_PORT
-        value: "{{ cfg.pdc.port if cfg.pdc and cfg.pdc.port else 3000 }}"
-      {% if cfg.pdc and cfg.pdc.secret %}
+        value: "{{ cfg.connector.port if cfg.connector and cfg.connector.port else 3000 }}"
+      {% if cfg.connector and cfg.connector.secret %}
       - name: BUILD_PDC_KEY_SERVICE
         valueFrom:
           secretKeyRef:
-            name: {{ cfg.pdc.secret }}
+            name: {{ cfg.connector.secret }}
             key: SERVICE_KEY
       - name: BUILD_PDC_KEY_SECRET
         valueFrom:
           secretKeyRef:
-            name: {{ cfg.pdc.secret }}
+            name: {{ cfg.connector.secret }}
             key: SECRET_KEY
       {% endif %}
       - name: BUILD_PDC_SYNC_ENABLED

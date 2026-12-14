@@ -34,12 +34,14 @@ spec:
             - --access-log
             - --log-level=debug
           env:
-            - name: API_ROOT_PATH
-              value: {{ .Values.restapi.prefix | quote }}
             - name: API_NAMESPACE
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
+            - name: API_ROOT_PATH
+              value: {{ .Values.restapi.prefix | quote }}
+            - name: API_WORKER_NS
+              value: {{ .Values.worker.namespace | default .Release.Namespace }}
           ports:
             - name: api-port
               containerPort: {{ .Values.restapi.port | int }}

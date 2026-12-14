@@ -10,6 +10,8 @@ global:
   # This feature expects using 'node-role.kubernetes.io/control-plane' label for designating the control plane role.
   useControlPlane: true
 
+########################################################################################################################
+
 # gateway contains access setting of the underlying cluster's ingress
 gateway:
   # proto is the used protocol based on whether TLS is enabled in the cluster gateway or not (default: https)
@@ -39,6 +41,8 @@ localRegistry:
   # caFileContent contains the registry's ca.crt file given by the --set-file flag (optional)
   rootCAFileContent: null
 
+########################################################################################################################
+
 # dataspace contains the URIs of the dataspace components which the PDC connects to (default: VisionTrust's components)
 dataspace:
   # catalogUri is the base URL of the Dataspace Catalog service (required)
@@ -48,19 +52,19 @@ dataspace:
   # consentUri is the base URL of the Consent Manager service (optional)
   consentUri: "https://consent.visionstrust.com/v1"
 
-########################################################################################################################
-
 # connector contains PDC related settings
 connector:
   # name of the connector component (default: connector)
   name: connector
   # shortName is used in resource names and URLs related to the connector (default: pdc)
   shortName: pdc
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # namespace is the designated namespace for connector instances (default: release namespace)
+  namespace: null
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: connector
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG> (default: appVersion defined in chart)
   version: main-slim
   # port on which the connector listens
   port: 3000
@@ -107,11 +111,11 @@ connector:
 mongodb:
   # name of the mongodb subcomponent
   name: mongodb
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: mongodb
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG>> (default: appVersion defined in chart)
   version: 8.0.23-slim
   # credential contains the keys for the pdc instance to communicate with MongoDB
   credential:
@@ -135,11 +139,11 @@ mongodb:
 builder:
   # name of the builder component
   name: builder
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx-edge
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: builder
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG>> (default: appVersion defined in chart)
   version: null
   # servicePort is the port on which the builder can listen for incoming connections
   callbackPort: 9999
@@ -148,11 +152,11 @@ builder:
 controller:
   # name of the controller component
   name: controller
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx-edge
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: controller
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG> (default: appVersion defined in chart)
   version: null
   # resources reflects the requested amount of compute resources
   resources:
@@ -170,11 +174,11 @@ scheduler:
   name: scheduler
   # refName is used to bind pods to the ptx-edge scheduler
   refName: ptx-edge-scheduler
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx-edge
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: scheduler
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG> (default: appVersion defined in chart)
   version: null
   # method defined the used scheduling algorithm (random or generic)
   method: genetic
@@ -192,11 +196,11 @@ scheduler:
 restapi:
   # name of the REST-API component
   name: rest-api
-  # domain explicitly defines the image NAMESPACE according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
+  # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx-edge
-  # image defines the REPOSITORY or whole image ref where domain and version can be undefined
+  # image defines the <REPOSITORY> or whole image ref where domain and version can be undefined
   image: rest-api
-  # version explicitly defines the image tag (default: appVersion defined in chart)
+  # version explicitly defines the image <TAG> (default: appVersion defined in chart)
   version: null
   # port on which the api listens
   port: 8080
@@ -222,12 +226,14 @@ restapi:
 worker:
   # name is the common name of the workers
   name: worker
+  # namespace is the designated namespace for workers (default: release namespace)
+  namespace: null
   # cpu contains compute resource settings
   cpu:
     # defaultRequest defines the default resource value for scheduler
     defaultRequest: 100m
     # defaultLimit defines the default value for worker resource demand
-    defaultLimit: 2
+    defaultLimit: 1
     # maxLimit defines the maximum value of a worker's demand
     maxLimit: 5
   # memory contains memory settings
@@ -235,7 +241,7 @@ worker:
     # defaultRequest defines the default resource value for scheduler
     defaultRequest: 200M
     # defaultLimit defines the default value for worker resource demand
-    defaultLimit: 1G
+    defaultLimit: 500M
     # maxLimit defines the maximum value of a worker's demand
     maxLimit: 5G
   # quote contains overall resource limits in the cluster

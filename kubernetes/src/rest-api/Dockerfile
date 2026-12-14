@@ -1,11 +1,11 @@
 FROM python:3.15-alpine
 LABEL maintainer="czentye@tmit.bme.hu"
-WORKDIR /usr/src/api
+ARG ROOT_PATH="/ptx-edge/api/v1"
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-ARG ROOT_PATH="/ptx-edge/api/v1"
-ENV API_ROOT_PATH="${ROOT_PATH}"
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    API_ROOT_PATH="${ROOT_PATH}"
+WORKDIR /usr/src/api
 COPY requirements.txt pyproject.toml ./
 RUN python3 -m pip install --no-cache-dir -U -r requirements.txt
 COPY ./app ./app

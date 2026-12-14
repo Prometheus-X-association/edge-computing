@@ -95,6 +95,8 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.namespace
+        - name: API_WORKER_NS
+          value: ptx-edge
       ports:
         - name: api-port
           containerPort: 8080

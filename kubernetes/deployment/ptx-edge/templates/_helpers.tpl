@@ -131,10 +131,11 @@ Parameter: root context
 {{- $proto := .Values.gateway.proto | default "https" -}}
 {{- $gwHost := required "Gateway <host> is missing!" .Values.gateway.host -}}
 {{- $gwPort := .Values.gateway.port | toString -}}
+{{- $pdcNamespace := .Values.connector.namespace | default .Release.Namespace -}}
 {{- if and $gwPort (ne $gwPort "<nil>") (ne $gwPort "") -}}
-  {{- printf "%s://%s:%s/%s/${PDC_DEF_PZ}/%s" $proto $gwHost $gwPort .Release.Namespace .Values.connector.shortName -}}
+  {{- printf "%s://%s:%s/%s/${PDC_DEF_PZ}/%s" $proto $gwHost $gwPort $pdcNamespace .Values.connector.shortName -}}
 {{- else -}}
-  {{- printf "%s://%s/%s/${PDC_DEF_PZ}/%s" $proto $gwHost .Release.Namespace .Values.connector.shortName -}}
+  {{- printf "%s://%s/%s/${PDC_DEF_PZ}/%s" $proto $gwHost $pdcNamespace .Values.connector.shortName -}}
 {{- end -}}
 {{- end -}}
 

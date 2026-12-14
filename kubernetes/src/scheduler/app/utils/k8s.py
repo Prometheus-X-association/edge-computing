@@ -9,10 +9,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import datetime
 import json
 import logging
-import time
 import typing
 
 import urllib3
@@ -50,82 +48,3 @@ def assign_pod_to_node(pod: client.V1Pod, node_meta: dict[str, typing.Any]) -> c
                                             _preload_content=False)
         obj: urllib3.HTTPResponse
     return client.V1Status.model_validate_json(obj.read(decode_content=True))
-
-
-def _create_scheduling_event(pod: client.V1Pod, ns: str, scheduler: str,
-                             level: str, reason: str, msg: str) -> client.CoreV1Event:
-    """
-
-    :param pod:
-    :param ns:
-    :param scheduler:
-    :param level:
-    :param reason:
-    :param msg:
-    :return:
-    """
-    log.info(f"Create scheduling event for pod[{pod.metadata.name}]...")
-    # timestamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    timestamp = datetime.datetime.now(datetime.UTC)
-    event_body = client.CoreV1Event(metadata=client.V1ObjectMeta(namespace=ns,
-                                                                 name=f"{pod.metadata.name}.{time.time()}",
-                                                                 creation_timestamp=timestamp),
-                                    type=level,
-                                    action="Binding",
-                                    reason=reason,
-                                    message=msg,
-                                    involved_object=client.V1ObjectReference(
-                                        api_version=pod.api_version,
-                                        kind=pod.kind,
-                                        name=pod.metadata.name,
-                                        namespace=pod.metadata.namespace,
-                                        resource_version=pod.metadata.resource_version,
-                                        uid=pod.metadata.uid),
-                                    reporting_component=scheduler,
-                                    reporting_instance=scheduler,
-                                    event_time=timestamp)
-    log.debug(f"Created event body:\n{json.dumps(deep_filter(event_body.to_dict()), indent=4, default=str)}")
-    return event_body
-
-
-def raise_successful_k8s_scheduling_event(pod: client.V1Pod, ns: str, node: str, scheduler: str, method: str):
-    """
-    
-    :param pod: 
-    :param ns: 
-    :param node: 
-    :param scheduler: 
-    :param method: 
-    :return: 
-    """
-    event_body = _create_scheduling_event(pod=pod, ns=ns, scheduler=scheduler, level="Normal", reason="Scheduled",
-                                          msg=f"Successfully assigned {ns}/{pod.metadata.name} to {node} "
-                                              f"by scheduler: {scheduler}[{method}]")
-    try:
-        with client.ApiClient() as api_client:
-            client.CoreV1Api(api_client=api_client).create_namespaced_event(namespace=ns, body=event_body)
-    except client.ApiException as e:
-        log.error(f"Error received:\n{e}")
-
-
-def raise_failed_k8s_scheduling_event(pod: client.V1Pod, ns: str, scheduler: str, method: str,
-                                      reason: str = "Failed", msg: str = "Unexpected error"):
-    """
-
-    :param pod:
-    :param ns:
-    :param scheduler:
-    :param method:
-    :param reason:
-    :param msg:
-    :return:
-    """
-    event_body = _create_scheduling_event(pod=pod, ns=ns, scheduler=scheduler, level="Warning", reason=reason,
-                                          msg=f"Failed to assign {ns}/{pod.metadata.name} to a node "
-                                              f"by scheduler: {scheduler}[{method}]. "
-                                              f"Reason: {msg}")
-    try:
-        with client.ApiClient() as api_client:
-            client.CoreV1Api(api_client=api_client).create_namespaced_event(namespace=ns, body=event_body)
-    except client.ApiException as e:
-        log.error(f"Error received:\n{e}")
