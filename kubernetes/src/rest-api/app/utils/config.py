@@ -19,7 +19,7 @@ class PTXEdgeApiConfig(BaseSettings):
     # Also auto-read from envvars
     ROOT_PATH: str = Field(default="/")
     NAMESPACE: str = Field(default="ptx-edge")
-    WORKER_NS: str = Field(default="ptx-edge", alias="NAMESPACE")
+    WORKER_NS: str = Field(default="worker")
     HOSTNAME: str = Field(default="rest-api")
     PDC_CALLBACK_HOST: str | None = Field(default=None)
     #

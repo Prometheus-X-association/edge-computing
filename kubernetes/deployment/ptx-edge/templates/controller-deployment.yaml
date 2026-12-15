@@ -51,7 +51,9 @@ spec:
               value: "{{ .Values.connector.port | int}}"
             - name: CFG_CONNECTOR_SECRET
               value: "{{ .Values.connector.credential.secretName }}"
-            - name: CFG_INGRESS_CREDENTIAL
+            - name: CFG_INGRESS_CREDENTIAL_NS
+              value: "{{ .Release.Namespace }}"
+            - name: CFG_INGRESS_CREDENTIAL_SECRET
               value: "{{ .Values.restapi.credential.secretName }}"
           {{- with .Values.controller.resources }}
           resources:

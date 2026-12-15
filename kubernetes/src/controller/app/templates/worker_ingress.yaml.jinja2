@@ -3,7 +3,7 @@
 {% set middlewares = [] %}
 {% if public %}
   {% if public.secured %}
-    {% set middlewares = middlewares + [namespace ~ "-" ~ cfg.ingress.credential ~"@kubernetescrd"] %}
+    {% set middlewares = middlewares + [cfg.ingress.credential.ns ~ "-" ~ cfg.ingress.credential.secret ~"@kubernetescrd"] %}
   {% endif %}
   {% if public.stripped %}
     {% set middlewares = middlewares + [namespace ~ "-" ~ name ~ "-stripprefix@kubernetescrd"] %}

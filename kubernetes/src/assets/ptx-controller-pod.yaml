@@ -135,7 +135,9 @@ spec:
           value: "3000"
         - name: CFG_CONNECTOR_SECRET
           value: "pdc-secrets-env"
-        - name: CFG_INGRESS_CREDENTIAL
+        - name: CFG_INGRESS_CREDENTIAL_NS
+          value: "ptx-edge"
+        - name: CFG_INGRESS_CREDENTIAL_SECRET
           value: "api-basic-auth"
       ports:
         - name: api-port
