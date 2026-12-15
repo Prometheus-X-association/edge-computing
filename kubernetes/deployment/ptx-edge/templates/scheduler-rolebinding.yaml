@@ -2,6 +2,9 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ .Values.scheduler.name }}
+  {{- if .Values.worker.namespace }}
+  namespace: {{ .Values.worker.namespace }}
+  {{- end }}
   labels:
     {{- include "edge.commonLabels" (list . "scheduler" "edge") | nindent 4 }}
 subjects:

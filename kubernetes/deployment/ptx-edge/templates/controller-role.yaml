@@ -2,6 +2,9 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ .Values.controller.name }}
+  {{- if .Values.worker.namespace }}
+  namespace: {{ .Values.worker.namespace }}
+  {{- end }}
   labels:
     {{- include "edge.commonLabels" (list . "controller" "edge") | nindent 4 }}
 rules:
