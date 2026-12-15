@@ -70,36 +70,39 @@ function deploy_worker_batch() {
 function wait_for_worker() {
     _WKR="${1}"
     _INIT_COMPLETED="${2:-}"
+    _WKR_NS="${WORKER:-$PTX}"
 
     log "Wait for ${_WKR}..."
-    repeat_wait 5 ${KCTL} wait --for="condition=Processed" "ptxedgeworker/${_WKR}"
-    repeat_wait 5 ${KCTL} wait --for="condition=Progressing" --timeout="5s" "deployment/${_WKR}"
-    repeat_wait 5 ${KCTL} wait --for="condition=PodReadyToStartContainers" --timeout="${BUILD_TIMEOUT}s" pods \
-                                                                                    -l "app.kubernetes.io/name=${_WKR}"
+    repeat_wait 5 ${KCTL} wait -n "${_WKR_NS}" --for="condition=Processed" "ptxedgeworker/${_WKR}"
+    repeat_wait 5 ${KCTL} wait -n "${_WKR_NS}" --for="condition=Progressing" --timeout="5s" "deployment/${_WKR}"
+    repeat_wait 5 ${KCTL} wait -n "${_WKR_NS}" --for="condition=PodReadyToStartContainers" pods \
+                                                --timeout="${BUILD_TIMEOUT}s" -l "app.kubernetes.io/name=${_WKR}"
     sleep 1
-    ${KCTL} logs -f --prefix --tail=-1 -l "app.kubernetes.io/name=${_WKR}" -c builder
+    ${KCTL} logs -n "${_WKR_NS}" -f --prefix --tail=-1 -l "app.kubernetes.io/name=${_WKR}" -c builder
 
-    log "Waiting for worker: $(kubectl get pods -l app.kubernetes.io/name="${_WKR}" \
+    log "Waiting for worker: $(kubectl get pods -n "${_WKR_NS}" -l "app.kubernetes.io/name=${_WKR}" \
                                                     -o=jsonpath='{range .items[*]} | {.metadata.name}') to set up..."
-    ${KCTL} wait --for="condition=Available" --timeout="${BUILD_TIMEOUT}s" "deployment/${_WKR}"
-    (kubectl logs -f --prefix -c worker --tail=-1 --pod-running-timeout=20s -l "app.kubernetes.io/name=${_WKR}" &) \
-                                                        | timeout "${TIMEOUT}" grep -m1 "${_INIT_COMPLETED}"
+    ${KCTL} wait -n "${_WKR_NS}" --for="condition=Available" --timeout="${BUILD_TIMEOUT}s" "deployment/${_WKR}"
+    (kubectl logs -n "${_WKR_NS}" -f --prefix -c worker --tail=-1 --pod-running-timeout=20s \
+                            -l "app.kubernetes.io/name=${_WKR}" &) | timeout "${TIMEOUT}" grep -m1 "${_INIT_COMPLETED}"
     echo "Watching for <ready> state...."
     curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PREFIX}/workers/${_WKR}/watcher?state=ready&timeout=10" \
                                 --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
                                 -H 'Accept: application/json' | jq
     echo
-    ${KCTL} get all,ingress -l "app.kubernetes.io/name=${_WKR}"
+    ${KCTL} get -A all,ingress -l "app.kubernetes.io/name=${_WKR}"
 }
 
 function wait_for_exposed() {
     _WKR="${1}"
     _PATH="${2:-}"
+    _WKR_NS="${WORKER:-$PTX}"
 
-    log "Waiting for ingress: $(kubectl get ingress -l app.kubernetes.io/name="${_WKR}" \
+    log "Waiting for ingress: $(kubectl get ingress -n "${_WKR_NS}" -l "app.kubernetes.io/name=${_WKR}" \
                                                     -o=jsonpath='{range .items[*]} | {.metadata.name}') to set up..."
     sleep 5
-    ${KCTL} wait --for=jsonpath='{.status.loadBalancer.ingress[].ip}' --timeout="${TIMEOUT}s" "ingress/${_WKR}"
+    ${KCTL} wait -n "${_WKR_NS}" --for=jsonpath='{.status.loadBalancer.ingress[].ip}' \
+                                    --timeout="${TIMEOUT}s" "ingress/${_WKR}"
     echo "Watching for <exposed> state...."
     curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PREFIX}/workers/${_WKR}/watcher?state=exposed&timeout=10" \
                                 --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \

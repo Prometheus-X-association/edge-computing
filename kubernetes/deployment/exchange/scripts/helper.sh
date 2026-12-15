@@ -56,3 +56,13 @@ function _timeout() {
 function wait_enter() {
     echo -e "\n\n" && read -rp ">>> Press ENTER to continue ${1}..."
 }
+
+function ver_le() {
+    # Example: ver_le "1.2.3" "2.0.5"
+    printf '%s\n%s\n' "${1}" "${2}" | sort --check=silent --version-sort
+}
+
+function ver_ge() {
+    # Example: ver_le "3.2.1" "2.0.5"
+    printf '%s\n%s\n' "${1}" "${2}" | sort --check=silent --version-sort --reverse
+}

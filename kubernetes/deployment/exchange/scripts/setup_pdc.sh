@@ -44,12 +44,12 @@ popd
 ########################################################################################################################
 
 log "Remove old PDC images..."
-docker image ls -qf "reference=dataspace-connector" | xargs -r docker rmi -f
+docker image ls -qf "reference=${PDC_IMG}" | xargs -r docker rmi -f
 
 ########################################################################################################################
 
 if ! grep -q "install -g pnpm@" <"${PDC_DIR}/docker/app/Dockerfile"; then
-    log "Adjust older PDC's docker image to use froze-lockfile correctly..."
+    log "Adjust older PDC's docker image to use frozen-lockfile correctly..."
     cat <<'EOF' >"${PDC_DIR}/docker/app/Dockerfile"
 ################ Changed for exchange deployment ################
 # Use the official Node.js image as base image
@@ -93,7 +93,7 @@ fi
 ########################################################################################################################
 
 if ! grep -q "trap" <"${PDC_DIR}/docker/scripts/start.sh"; then
-    log "Adjust older PDC's docker init script to handle signals correctly..."
+    log "Adjust older PDC's docker init script to handle termination signals correctly..."
     cat <<'EOF' >"${PDC_DIR}/docker/scripts/start.sh"
 #!/usr/bin/env bash
 ################ Changed for exchange deployment ################
@@ -116,18 +116,18 @@ fi
 
 ########################################################################################################################
 
-log "Update PDC dpdc dependency..."
+if [ "${PDC_VERSION}" != "main" ] && ver_le "${PDC_VERSION}" "1.11.0"; then
+    log "Update PDC's dpdc dependency..."
+    sed -i -E 's|("dpcp-library": "[^"]+)(",)|\1#1.4.3\2|g' "${PDC_DIR}/package.json"
+    ls -alht "${PDC_DIR}/package.json"
+    grep --color=always "dpcp-library" "${PDC_DIR}/package.json"
+    echo
 
-sed -i -E 's|("dpcp-library": "[^"]+)(",)|\1#1.4.3\2|g' "${PDC_DIR}/package.json"
-ls -alht "${PDC_DIR}/package.json"
-grep --color=always "dpcp-library" "${PDC_DIR}/package.json"
-echo
-
-sed -i -e 's|--frozen-lockfile|--no-frozen-lockfile|g' "${PDC_DIR}/docker/app/Dockerfile"
-ls -alht "${PDC_DIR}/docker/app/Dockerfile"
-grep --color=always "frozen-lockfile" "${PDC_DIR}/docker/app/Dockerfile"
-echo
-
+    sed -i -e 's|--frozen-lockfile|--no-frozen-lockfile|g' "${PDC_DIR}/docker/app/Dockerfile"
+    ls -alht "${PDC_DIR}/docker/app/Dockerfile"
+    grep --color=always "frozen-lockfile" "${PDC_DIR}/docker/app/Dockerfile"
+    echo
+fi
 ########################################################################################################################
 
 log "Create config files..."

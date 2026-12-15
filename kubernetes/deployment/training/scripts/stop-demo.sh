@@ -19,9 +19,13 @@ source "$(readlink -f "$(dirname "$0")/../cfg/config.sh")"
 ########################################################################################################################
 
 LOG "Shutting down demo setup..."
-${KCTL} delete deployments,jobs,services,pods,ingresses,middlewares -l tier=worker --ignore-not-found || true
-${KCTL} delete ptxedgeworkers --all --now --wait=false --ignore-not-found || true
-${KCTL} delete pv,pvc,events --all --now --wait=false --ignore-not-found || true
+${KCTL} delete -A deployments,jobs,services,ingresses,middlewares --now \
+                -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true
+${KCTL} delete -A pods --now \
+                -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true
+${KCTL} delete -A ptxedgeworkers --now --wait=false \
+                -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true
+${KCTL} delete events --all --now --wait=false --ignore-not-found || true
 
 ########################################################################################################################
 

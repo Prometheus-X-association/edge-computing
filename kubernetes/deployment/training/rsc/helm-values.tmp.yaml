@@ -125,7 +125,7 @@ restapi:
 
 worker:
   name: worker
-  namespace: null
+  namespace: ${WORKER}
 #  quota:
 #    maxCpu: 16
 #    maxMemory: 20G
