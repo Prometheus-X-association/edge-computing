@@ -18,19 +18,19 @@ source "$(readlink -f "$(dirname "$0")/../cfg/config.sh")"
 
 ########################################################################################################################
 
-log "SANDBOX"
+log "${SANDBOX^^}"
 ${KCTL} -n "${SANDBOX}" get all --ignore-not-found
-log "PTX-EDGE"
+log "${PTX^^}"
 ${KCTL} -n "${PTX}" get secrets,configmaps,deployments --ignore-not-found -L edge.dataspace.ptx.org/tier
 echo
 ${KCTL} -n "${PTX}" get pods,services,middlewares,ingresses,resourcequota -o wide --ignore-not-found \
                         -L edge.dataspace.ptx.org/tier
-log "WORKER"
-${KCTL} -n "${WORKER}" get pods,jobs,services,middlewares,ingresses,resourcequota -o wide --ignore-not-found \
+log "${WORKER^^}"
+${KCTL} -n "${WORKER}" get secrets,pods,jobs,services,middlewares,ingresses,resourcequota -o wide --ignore-not-found \
                         -L edge.dataspace.ptx.org/tier
 echo
 ${KCTL} -n "${WORKER}" get pews -o wide --ignore-not-found
 echo
-${KCTL} events | tail -n20
+${KCTL} events -A | tail -n30
 
 ########################################################################################################################
