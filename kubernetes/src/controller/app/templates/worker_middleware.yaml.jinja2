@@ -14,4 +14,4 @@ metadata:
 spec:
   stripPrefix:
     prefixes:
-      - {{ "/worker/" ~ name }}
+      - {{ "/" ~ cfg.ingress.prefix ~ "/" ~ name }}

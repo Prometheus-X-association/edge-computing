@@ -24,10 +24,10 @@ if [ "${LOCAL_SETUP}" = "true" ]; then
     warning "Setup is configured for local datasource!"
 fi
 
-_REST_API_URL="https://${CLUSTER_HOST}/${PREFIX}"
+_REST_API_URL="https://${CLUSTER_HOST}/${PTX}/${PREFIX}"
 log ">>> Validating ${REST_API} availability on ${_REST_API_URL}/healthz"
 curl -fSsL --location-trusted --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" -o /dev/null \
-                                                                            "https://${CLUSTER_HOST}/${PREFIX}/healthz"
+                                                                            "https://${CLUSTER_HOST}/${PTX}/${PREFIX}/healthz"
 echo -e "Validation successful!\n"
 
 ########################################################################################################################
@@ -42,7 +42,7 @@ function deploy_worker(){
         _WRK_REQ_BODY=$(envsubst <"${SCRIPT_DIR}/request/${_WKR}.json")
         echo "Prepared body:" && echo "${_WRK_REQ_BODY}" | jq -r .
         echo -e "\nReceived response:"
-        curl -SsL --fail-with-body -X PUT "https://${CLUSTER_HOST}/${PREFIX}/workers/${_WKR}" \
+        curl -SsL --fail-with-body -X PUT "https://${CLUSTER_HOST}/${PTX}/${PREFIX}/workers/${_WKR}" \
                                     --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
                                     -H "Content-Type: application/json" \
                                     -H 'Accept: application/json' \
@@ -59,7 +59,7 @@ function deploy_worker_batch() {
         echo "Prepared body:" && echo "${REQ_BODY}" | jq -r .
         echo -e "\nReceived response:"
         curl -SsL --fail-with-body \
-            -X POST "https://${CLUSTER_HOST}/${PREFIX}/workers/batch?parallel=${PARALLEL}&timeout=${BUILD_TIMEOUT}" \
+            -X POST "https://${CLUSTER_HOST}/${PTX}/${PREFIX}/workers/batch?parallel=${PARALLEL}&timeout=${BUILD_TIMEOUT}" \
             --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
             -H "Content-Type: application/json" \
             -H 'Accept: application/json' \
@@ -86,7 +86,7 @@ function wait_for_worker() {
     (kubectl logs -n "${_WKR_NS}" -f --prefix -c worker --tail=-1 --pod-running-timeout=20s \
                             -l "app.kubernetes.io/name=${_WKR}" &) | timeout "${TIMEOUT}" grep -m1 "${_INIT_COMPLETED}"
     echo "Watching for <ready> state...."
-    curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PREFIX}/workers/${_WKR}/watcher?state=ready&timeout=10" \
+    curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PTX}/${PREFIX}/workers/${_WKR}/watcher?state=ready&timeout=10" \
                                 --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
                                 -H 'Accept: application/json' | jq
     echo
@@ -104,10 +104,10 @@ function wait_for_exposed() {
     ${KCTL} wait -n "${_WKR_NS}" --for=jsonpath='{.status.loadBalancer.ingress[].ip}' \
                                     --timeout="${TIMEOUT}s" "ingress/${_WKR}"
     echo "Watching for <exposed> state...."
-    curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PREFIX}/workers/${_WKR}/watcher?state=exposed&timeout=10" \
+    curl -SsL --fail-with-body -X GET "https://${CLUSTER_HOST}/${PTX}/${PREFIX}/workers/${_WKR}/watcher?state=exposed&timeout=10" \
                                 --cacert "${CA_DIR}/ca.crt" -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
                                 -H 'Accept: application/json' | jq
-    _URL="https://${CLUSTER_HOST}/worker/${_WKR}${_PATH}"
+    _URL="https://${CLUSTER_HOST}/${_WKR_NS}/${_WKR}${_PATH}"
     log ">>> ${_WKR} is available on ${_URL}"
     # Check if public port
     if jq -e '.spec.service.interfaces | any(.public)' "${SCRIPT_DIR}/request/${_WKR}.json" >/dev/null; then
@@ -116,7 +116,7 @@ function wait_for_exposed() {
                                     --user="${API_BASIC_USER}" --password="${API_BASIC_PASSWORD}" \
                                     --retry-on-http-error=500,502 --waitretry=2 --read-timeout=3 --tries=10 "${_URL}"
             # curl -v -u "${API_BASIC_USER}:${API_BASIC_PASSWORD}" \
-            # -L --location-trusted "http://${LB_DOMAIN}:${LB_WEB_PORT}/worker/${AGG}/"
+            # -L --location-trusted "http://${LB_DOMAIN}:${LB_WEB_PORT}/${_WKR_NS}/${AGG}/"
         else
             wget -O /dev/null -Sq -nv --ca-certificate="${CA_DIR}/ca.crt" \
                                     --retry-on-http-error=500,502 --waitretry=2 --read-timeout=3 --tries=10 "${_URL}"
@@ -124,8 +124,8 @@ function wait_for_exposed() {
     else
         warning "Skip interface checking"
     fi
-    echo -e "\n>>> ${_WKR} is also exposed on https://${PRIMARY_HOST}/worker/${_WKR}${_PATH}"
-    echo -e "\n>>> ${_WKR} is also exposed on https://${GW_HOST}/worker/${_WKR}${_PATH}"
+    echo -e "\n>>> ${_WKR} is also exposed on https://${PRIMARY_HOST}/${_WKR_NS}/${_WKR}${_PATH}"
+    echo -e "\n>>> ${_WKR} is also exposed on https://${GW_HOST}/${_WKR_NS}/${_WKR}${_PATH}"
 }
 
 ########################################################################################################################

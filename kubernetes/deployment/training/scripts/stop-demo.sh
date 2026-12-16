@@ -21,7 +21,7 @@ source "$(readlink -f "$(dirname "$0")/../cfg/config.sh")"
 LOG "Shutting down demo setup..."
 ${KCTL} delete -A deployments,jobs,services,ingresses,middlewares --now \
                 -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true
-${KCTL} delete -A pods --now \
+${KCTL} delete -A pods --force \
                 -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true
 ${KCTL} delete -A ptxedgeworkers --now --wait=false \
                 -l "ptxedgeworkers.dataspace.ptx.org/tier=worker" --ignore-not-found || true

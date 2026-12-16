@@ -55,6 +55,8 @@ spec:
               value: "{{ .Release.Namespace }}"
             - name: CFG_INGRESS_CREDENTIAL_SECRET
               value: "{{ .Values.restapi.credential.secretName }}"
+            - name: CFG_INGRESS_PREFIX
+              value: {{ .Values.worker.namespace }}
           {{- with .Values.controller.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

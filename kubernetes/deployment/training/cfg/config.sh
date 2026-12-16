@@ -184,7 +184,7 @@ WORKER="worker"
 # REST-API
 REST_API="rest-api"
 API_PORT=8080
-PREFIX="${PTX}/api/v1"
+PREFIX="api/v1"
 API_CRED_NAME="api-basic-auth"
 API_LIVE_PATH="healthz"
 

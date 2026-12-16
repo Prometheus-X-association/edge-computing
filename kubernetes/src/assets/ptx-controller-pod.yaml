@@ -131,6 +131,8 @@ spec:
           value: "9999"
         #- name: CFG_CONNECTOR_HOST
         #  value: "pdc.ptx-edge.svc.cluster.local"
+        - name: CFG_CONNECTOR_NAMESPACE
+          value: "ptx-edge"
         - name: CFG_CONNECTOR_PORT
           value: "3000"
         - name: CFG_CONNECTOR_SECRET
@@ -139,6 +141,8 @@ spec:
           value: "ptx-edge"
         - name: CFG_INGRESS_CREDENTIAL_SECRET
           value: "api-basic-auth"
+        - name: CFG_INGRESS_PREFIX
+          value: "worker"
       ports:
         - name: api-port
           containerPort: 8080

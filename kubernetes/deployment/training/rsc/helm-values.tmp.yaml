@@ -114,7 +114,7 @@ restapi:
   credential:
     secretName: ${API_CRED_NAME}
     htpasswdUser: ${API_CREDS}
-  prefix: /${PREFIX}
+  prefix: ${PREFIX}
   resources:
     requests:
       cpu: 1000m

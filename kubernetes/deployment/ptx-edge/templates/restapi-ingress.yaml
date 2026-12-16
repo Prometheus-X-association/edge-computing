@@ -1,3 +1,4 @@
+{{- $root_path := printf "/%s" (include "edge.joinPath" (list .Release.Namespace .Values.restapi.prefix)) -}}
 {{- $entryPoint := ternary "websecure" "web" (eq ($.Values.gateway.proto | toString | lower) "https") -}}
 {{- $tls := ternary "true" "false" (eq ($.Values.gateway.proto | toString | lower) "https") -}}
 {{- $mwrCredRefs := printf "%s-%s@kubernetescrd" .Release.Namespace .Values.restapi.credential.secretName -}}
@@ -19,7 +20,7 @@ spec:
   rules:
     - http:
         paths:
-          - path: {{ .Values.restapi.prefix }}
+          - path: {{ $root_path }}
             pathType: Prefix
             backend:
               service:

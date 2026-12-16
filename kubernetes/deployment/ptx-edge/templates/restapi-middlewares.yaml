@@ -1,3 +1,4 @@
+{{- $root_path := printf "/%s" (include "edge.joinPath" (list .Release.Namespace .Values.restapi.prefix)) -}}
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -37,5 +38,5 @@ metadata:
 spec:
   stripPrefix:
     prefixes:
-      - {{ .Values.restapi.prefix }}
+      - {{ $root_path }}
 ---

@@ -34,11 +34,11 @@ DEF_CONFIG = {
     "controller": {
         "manager": f"{os.getenv('NAMESPACE', "ptx-edge")}-{os.getenv('HOSTNAME', "controller")}"
     },
-    # 'registry': {
+    # 'localregistry': {
     #     'path': None
     # },
     # 'scheduler': {
-    #     'name': None
+    #     'refname': None
     # },
     # 'builder': {
     #     "account": None,
@@ -51,6 +51,13 @@ DEF_CONFIG = {
     #     'namespace': None,
     #     'port': None,
     #     'secret': None
+    # },
+    # 'ingress': {
+    #     'credential': {
+    #         'ns': None,
+    #         'secret': None
+    #     },
+    #     'prefix': None
     # }
 }
 

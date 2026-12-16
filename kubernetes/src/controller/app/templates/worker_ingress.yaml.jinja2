@@ -24,6 +24,9 @@ metadata:
     {# autofilled #}
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: {{ "websecure" if public and public.proto == "https" else "web" }}
+    {% if public and public.proto == "https" %}
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {% endif %}
     {% if middlewares %}
     traefik.ingress.kubernetes.io/router.middlewares: {{ middlewares | join(",") }}
     {% endif %}
@@ -32,7 +35,7 @@ spec:
   rules:
     - http:
         paths:
-          - path: {{ "/worker/" ~ name }}
+          - path: {{ "/" ~ cfg.ingress.prefix ~ "/" ~ name }}
             pathType: Prefix
             backend:
               service:

@@ -1,3 +1,4 @@
+{{- $root_path := printf "/%s" (include "edge.joinPath" (list .Release.Namespace .Values.restapi.prefix)) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -28,7 +29,7 @@ spec:
             - --host=0.0.0.0
             - --port={{ .Values.restapi.port | int }}
             - --workers=2
-            - --root-path={{ .Values.restapi.prefix }}
+            - --root-path={{ $root_path }}
             - --proxy-headers
             - --forwarded-allow-ips='*'
             - --access-log
@@ -39,7 +40,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: API_ROOT_PATH
-              value: {{ .Values.restapi.prefix | quote }}
+              value: {{ $root_path | quote }}
             - name: API_WORKER_NS
               value: {{ .Values.worker.namespace | default .Release.Namespace }}
           ports:
