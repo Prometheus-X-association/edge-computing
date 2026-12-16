@@ -48,7 +48,7 @@ connector:
     serviceChainAdapterTimeout: 3000
   init:
     useConnectorNodeFilter: true
-    forceRecreateExposure: true
+    forceRecreateExposure: false
   resources:
     requests:
       cpu: 500m
@@ -126,10 +126,10 @@ restapi:
 worker:
   name: worker
   namespace: ${WORKER}
-#  quota:
-#    maxCpu: 16
-#    maxMemory: 20G
-#    maxWorker: 15
+  quota:
+    maxCpu: 8
+    maxMemory: 20G
+    maxWorker: 8
 
 ########################################################################################################################
 

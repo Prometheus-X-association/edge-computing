@@ -148,9 +148,10 @@ fi
 ########################################################################################################################
 
 log "Waiting for Admission Controller to initiate quota status..."
-
-repeat_wait 3 ${KCTL} wait --for=jsonpath='{.status.used.count/ptxedgeworkers\.dataspace\.ptx\.org}' \
-                            --timeout="${TIMEOUT}s" resourcequota/worker-quota
+_WKR_NS="${WORKER:-$PTX}"
+${KCTL} wait --for=jsonpath='{.status.phase}'=Active --timeout="${TIMEOUT}s" "namespace/${_WKR_NS}"
+repeat_wait 3 ${KCTL} wait -n "${_WKR_NS}" --for=jsonpath='{.status.used.count/ptxedgeworkers\.dataspace\.ptx\.org}' \
+                                            --timeout="${TIMEOUT}s" resourcequota/worker-quota
 
 ########################################################################################################################
 

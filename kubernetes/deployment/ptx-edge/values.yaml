@@ -58,7 +58,7 @@ connector:
   name: connector
   # shortName is used in resource names and URLs related to the connector (default: pdc)
   shortName: pdc
-  # namespace is the designated namespace for connector instances (default: release namespace)
+  # namespace is the designated namespace for connector instances (default: null -> release namespace)
   namespace: null
   # domain explicitly defines the image <NAMESPACE> according to [HOST[:PORT]/]NAMESPACE/REPOSITORY[:TAG]
   domain: ptx
@@ -97,8 +97,8 @@ connector:
     # useControlPlane restricts controller component deployment on cluster nodes explicitly permitted by a specific label.
     # This feature expects using 'connector.dataspace.ptx.org/enabled' label with value 'true' for marking the permission.
     useConnectorNodeFilter: true
-    # forceRecreateExposure enables the (re)creation of service/middleware/ingress resources per privacy zone
-    forceRecreateExposure: true
+    # forceRecreateExposure enables the builder-based (re)creation of service/middleware/ingress resources per privacy zone
+    forceRecreateExposure: false
   # resources reflects the requested amount of compute resources
   resources:
     requests:
@@ -226,9 +226,9 @@ restapi:
 worker:
   # name is the common name of the workers
   name: worker
-  # namespace is the designated namespace for workers (default: release namespace)
-  # namespace is used as the <NAMESPACE> for exposed endpoint URLs according to /[NAMESPACE]/[WORKER_NAME]
-  namespace: null
+  # namespace is the designated namespace for workers (default: null -> release namespace)
+  # namespace is also used as the <NAMESPACE> for exposed endpoint URLs according to /[NAMESPACE]/[WORKER_NAME]
+  namespace: worker
   # cpu contains compute resource settings
   cpu:
     # defaultRequest defines the default resource value for scheduler
