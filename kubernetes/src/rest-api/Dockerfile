@@ -6,7 +6,7 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV API_ROOT_PATH="${ROOT_PATH}"
-COPY requirements.txt pyproject.toml ./
+COPY requirements.txt ./
 RUN python3 -m pip install --no-cache-dir -U -r requirements.txt
 COPY ./app ./app
 EXPOSE 8080
