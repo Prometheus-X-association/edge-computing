@@ -248,7 +248,8 @@ def _create_cluster_service(name: str, port: int, namespace: str, selector: dict
                     protocol="TCP",
                     port=port
                 )
-            ]
+            ],
+            traffic_distribution="PreferSameZone"
         )
     )
     with client.ApiClient() as api_client:

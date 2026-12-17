@@ -40,6 +40,7 @@ spec:
     - name: pdc-port
       port: {{ $.Values.connector.port | int }}
       targetPort: pdc-port
+  trafficDistribution: PreferSameZone
 ---
 {{- $mwrName := printf "%s-stripprefix" $srvName -}}
 {{- $zonePrefix := printf "/%s/%s/%s" $pdcNamespace $zone $.Values.connector.shortName }}

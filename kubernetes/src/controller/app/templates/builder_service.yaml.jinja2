@@ -22,3 +22,8 @@ spec:
       port: {{ builder_port }}
       targetPort: {{ builder_port }}
   publishNotReadyAddresses: true
+  {% if spec.dataspace and spec.dataspace.privacy and spec.dataspace.privacy.required %}
+  {% set adherent = spec.dataspace.privacy.zones | selectattr("adherent") | first
+                    if spec.dataspace and spec.dataspace.privacy and spec.dataspace.privacy.zones is iterable %}
+  trafficDistribution: {{ "PreferSameNode" if adherent else "PreferSameZone" }}
+  {% endif %}

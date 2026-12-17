@@ -25,12 +25,15 @@ ${KCTL} cluster-info
 
 log "Create Privacy Zones: zone-tr-* for <TRAINING>"
 k3d --wait --timeout="${TIMEOUT}s" node create "${NODE_DATA}" --cluster="${CLUSTER}" --replicas=2 --role=agent
-${KCTL} label "node/k3d-${NODE_DATA}-0" "${LAB_WORK}" "${LAB_PZ}/${PZ_DATA_0}=true" "${LAB_PDC}"
-${KCTL} label "node/k3d-${NODE_DATA}-1" "${LAB_WORK}" "${LAB_PZ}/${PZ_DATA_1}=true" "${LAB_PDC}"
+${KCTL} label "node/k3d-${NODE_DATA}-0" \
+                    "${LAB_WORK}" "${LAB_PZ}/${PZ_DATA_0}=true" "topology.kubernetes.io/zone=${PZ_DATA_0}" "${LAB_PDC}"
+${KCTL} label "node/k3d-${NODE_DATA}-1" \
+                    "${LAB_WORK}" "${LAB_PZ}/${PZ_DATA_1}=true" "topology.kubernetes.io/zone=${PZ_DATA_1}" "${LAB_PDC}"
 
 log "Create Privacy Zone: ${PZ_FED} for <MANAGEMENT>"
 k3d --wait --timeout="${TIMEOUT}s" node create "${NODE_FED}" --cluster="${CLUSTER}" --replicas=2 --role=agent
-${KCTL} label "node/k3d-${NODE_FED}-0" "node/k3d-${NODE_FED}-1" "${LAB_WORK}" "${LAB_PZ}/${PZ_FED}=true"
+${KCTL} label "node/k3d-${NODE_FED}-0" "node/k3d-${NODE_FED}-1" \
+                    "${LAB_WORK}" "${LAB_PZ}/${PZ_FED}=true" "topology.kubernetes.io/zone=${PZ_FED}"
 
 #log "Reserve mount points for persistent volumes..."
 #docker container ls -qf "name=k3d-node-" -f "name=k3d-demo-server-" \
