@@ -22,9 +22,9 @@ dependencies = [
     'python-benedict[toml]~=0.41.0',
     'requests~=2.34.2',
     'requests-toolbelt~=1.0.0',
-    'urllib3',
+    'urllib3~=2.8.1',
     'certifi',
-    'pyyaml~=6.0.4',
+    'pyyaml~=6.0.5',
     'kubernetes~=37.0.3',
 ]
 

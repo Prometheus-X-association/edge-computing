@@ -1,10 +1,11 @@
 FROM python:3.15-alpine
 LABEL maintainer="czentye@tmit.bme.hu"
+WORKDIR /usr/src/scheduler
 ARG WORKER_NS="ptx-edge"
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
-WORKDIR /usr/src/scheduler
+ENV WORKER_NS=${WORKER_NS}
 COPY requirements.txt .
 RUN python3 -m pip install --no-cache-dir -U -r requirements.txt
 COPY ./app ./app

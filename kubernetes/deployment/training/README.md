@@ -79,10 +79,10 @@ To stop and remove installed setup components, use the following steps:
 $ make stop-demo
 
 # Remove ptx-edge components
-$ make delete-edge
+$ make stop-edge
 
 # Shut down cluster
-$ make shutdown-cluster
+$ make stop-cluster
 ```
 
 Common steps are also grouped in dedicated high-level targets:

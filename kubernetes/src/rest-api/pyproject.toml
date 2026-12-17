@@ -19,11 +19,10 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules"
 ]
 dependencies = [
-    "fastapi~=0.165.0",
+    "fastapi~=0.168.1",
     "pydantic",
     "starlette",
-    "uvicorn~=0.55.0",
-    "uvloop~=0.23.0",
+    "uvicorn[uvloop]~=0.58.0",
     "urllib3~=2.8.0",
     "anyio~=4.16.0",
     "kubernetes~=37.0.3",
